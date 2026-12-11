@@ -29,7 +29,7 @@ export function enfoque(ui) {
   const que = t ? `<span class="punto" style="background:${esc(p?.color || "var(--suave)")}"></span><span><b>${esc(t.titulo)}</b><small>${esc(p?.nombre || "Bandeja")}${t.pomos ? ` · ${t.pomos}${t.pomosEstimados ? "/" + t.pomosEstimados : ""} 🍅` : ""}</small></span>`
     : p || e.etiqueta ? `<span class="punto" style="background:${esc(p?.color || "var(--suave)")}"></span><span><b>${esc(e.etiqueta || "Estudio libre")}</b><small>${esc(p?.nombre || "Sin asignatura")} · sin tarea</small></span>`
     : `<span class="suave">Estudio libre · toca para elegir tarea o asignatura (opcional)</span>`;
-  if (ui.pantallaCompleta) return completa({ e, M, t, p, parado, subiendo, etiquetaReloj });
+  if (ui.pantallaCompleta) return completa({ e, M, t, p, parado, subiendo, etiquetaReloj, pasos, sigPaso });
   return `<div class="enfoque modo-${e.modo}">
     <header class="vista-cab"><div class="tit"><h1>Estudio</h1></div><div class="acc-cab"><button class="icono" data-info-metodos aria-label="Qué es cada método">?</button></div></header>
     <div class="metodos" role="tablist" data-nodeslizar>${Object.entries(P.METODOS).map(([k, m]) => `<button data-tipo="${k}" class="${e.tipo === k ? "on" : ""}" ${parado || e.tipo === k ? "" : "disabled"}><b>${m.nombre}</b><small>${m.corto}</small></button>`).join("")}</div>
@@ -80,7 +80,7 @@ export function enfoque(ui) {
 }
 
 /** Pantalla completa: solo el reloj, qué estudias y los botones, sin nada más que distraiga */
-function completa({ e, M, t, p, parado, subiendo, etiquetaReloj }) {
+function completa({ e, M, t, p, parado, subiendo, etiquetaReloj, pasos, sigPaso }) {
   const frac = Math.max(0, Math.min(1, subiendo ? (P.tiempo() / 60000 % 60) / 60 : 1 - P.tiempo() / P.total()));
   const que = t ? t.titulo : e.etiqueta || (p ? p.nombre : "");
   return `<div class="pantalla-reloj modo-${e.modo}" data-pantalla-reloj>
@@ -94,6 +94,8 @@ function completa({ e, M, t, p, parado, subiendo, etiquetaReloj }) {
         </div>
       </div>
       ${que ? `<div class="pr-que">${p ? `<span class="punto" style="background:${esc(p.color || "var(--suave)")}"></span>` : ""}${esc(que)}</div>` : ""}
+      ${pasos.length ? `<div class="pr-pasos"><div class="pr-pasos-cab">Pasos · ${pasos.filter(x => x.hecha).length}/${pasos.length}</div>
+        <ul class="pasos foco">${pasos.map(x => `<li class="${x.hecha ? "hecha" : ""} ${x === sigPaso ? "actual" : ""}"><button class="check" data-sub-check="${esc(x.id)}" style="--c:${colorPrioridad(x.prioridad)}" aria-label="Marcar paso"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button><span>${esc(x.titulo)}</span></li>`).join("")}</ul></div>` : ""}
     </div>
     <div class="pr-controles">
       ${parado ? `<button class="btn primario enorme" data-p="empezar">${icono("play")} ${e.modo !== "foco" ? "Empezar descanso" : e.plan && e.hechos > 0 && e.hechos < e.plan ? `Empezar bloque ${e.hechos + 1}` : "Empezar"}</button>` : ""}
