@@ -54,8 +54,14 @@ public class TascaWidgetEstudio extends AppWidgetProvider {
             long ar = SystemClock.elapsedRealtime();
             boolean pausa = "pausa".equals(estado);
             long baseCrono = pausa ? (atras ? ar + restante : ar - restante) : ar + (base - ahora);
-            v.setChronometer(id(c, "e_reloj"), baseCrono, null, !pausa);
-            if (Build.VERSION.SDK_INT >= 24) v.setChronometerCountDown(id(c, "e_reloj"), atras);
+            // en pausa, texto fijo (un cronómetro parado se calcula al pintarlo y no cuadra)
+            v.setViewVisibility(id(c, "e_reloj"), pausa ? View.GONE : View.VISIBLE);
+            v.setViewVisibility(id(c, "e_fijo"), pausa ? View.VISIBLE : View.GONE);
+            if (pausa) v.setTextViewText(id(c, "e_fijo"), TemporizadorPlugin.formato(restante));
+            else {
+                v.setChronometer(id(c, "e_reloj"), baseCrono, null, true);
+                if (Build.VERSION.SDK_INT >= 24) v.setChronometerCountDown(id(c, "e_reloj"), atras);
+            }
             v.setTextViewText(id(c, "e_titulo"), e.optString("titulo"));
             v.setTextViewText(id(c, "e_texto"), e.optString("texto"));
             v.setTextViewText(id(c, "e_pausa"), pausa ? "Seguir" : "Pausa");

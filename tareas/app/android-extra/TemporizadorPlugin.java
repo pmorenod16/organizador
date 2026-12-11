@@ -68,8 +68,11 @@ public class TemporizadorPlugin extends Plugin {
         long ahora = System.currentTimeMillis(), arranque = SystemClock.elapsedRealtime();
         long baseCrono = pausa ? (cuentaAtras ? arranque + restante : arranque - restante)
                                : (cuentaAtras ? arranque + (base - ahora) : arranque - (ahora - base));
-        RemoteViews peque = vista(ctx, "notif_reloj", titulo, texto, baseCrono, !pausa, cuentaAtras);
-        RemoteViews grande = vista(ctx, "notif_reloj_grande", titulo, texto, baseCrono, !pausa, cuentaAtras);
+        // en pausa el tiempo va como texto fijo: un cronómetro parado se calcula al pintar la notificación
+        // (no al crearla), y por eso salía «-0:01» o un tiempo que no cuadraba con la app
+        String fijo = pausa ? formato(restante) : null;
+        RemoteViews peque = vista(ctx, "notif_reloj", titulo, texto, baseCrono, !pausa, cuentaAtras, fijo);
+        RemoteViews grande = vista(ctx, "notif_reloj_grande", titulo, texto, baseCrono, !pausa, cuentaAtras, fijo);
         int col;
         try { col = Color.parseColor(color); } catch (Exception e) { col = 0xFF8E7CC3; }
 
@@ -98,12 +101,26 @@ public class TemporizadorPlugin extends Plugin {
         call.resolve();
     }
 
-    private RemoteViews vista(Context ctx, String layout, String titulo, String texto, long baseCrono, boolean enMarcha, boolean cuentaAtras) {
+    static String formato(long ms) {
+        long s = Math.max(0, Math.round(ms / 1000.0)), h = s / 3600, m = (s % 3600) / 60, x = s % 60;
+        return h > 0 ? String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, x) : String.format(java.util.Locale.US, "%02d:%02d", m, x);
+    }
+
+    private RemoteViews vista(Context ctx, String layout, String titulo, String texto, long baseCrono, boolean enMarcha, boolean cuentaAtras, String fijo) {
         int id = ctx.getResources().getIdentifier(layout, "layout", ctx.getPackageName());
         RemoteViews v = new RemoteViews(ctx.getPackageName(), id);
         v.setTextViewText(idDe(ctx, "reloj_titulo"), titulo);
         v.setTextViewText(idDe(ctx, "reloj_texto"), texto);
         int crono = idDe(ctx, "reloj_crono");
+        int textoFijo = idDe(ctx, "reloj_fijo");
+        if (fijo != null && textoFijo != 0) {
+            v.setViewVisibility(crono, android.view.View.GONE);
+            v.setViewVisibility(textoFijo, android.view.View.VISIBLE);
+            v.setTextViewText(textoFijo, fijo);
+            return v;
+        }
+        if (textoFijo != 0) v.setViewVisibility(textoFijo, android.view.View.GONE);
+        v.setViewVisibility(crono, android.view.View.VISIBLE);
         v.setChronometer(crono, baseCrono, null, enMarcha);
         if (Build.VERSION.SDK_INT >= 24) v.setChronometerCountDown(crono, cuentaAtras);
         return v;

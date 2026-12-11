@@ -22,6 +22,15 @@
         android:fontFamily="sans-serif-light"
         android:includeFontPadding="false" />
     <TextView
+        android:id="@+id/reloj_fijo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.Compat.Notification.Title"
+        android:textSize="46sp"
+        android:fontFamily="sans-serif-light"
+        android:includeFontPadding="false"
+        android:visibility="gone" />
+    <TextView
         android:id="@+id/reloj_texto"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
