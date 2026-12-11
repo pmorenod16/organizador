@@ -779,3 +779,25 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s
 .hoja-compartir .btn.peligro { margin-top: 18px; }
 .plan-import { font-size: 13px; color: var(--suave); margin: 6px 0 0; }
 .plan-import b { color: var(--texto); }
+/* ---- reloj a pantalla completa ---- */
+.reloj { position: relative; }
+.btn-completa { position: absolute; top: -6px; right: -6px; z-index: 2; opacity: .6; }
+.btn-completa:hover { opacity: 1; }
+.btn-completa svg, .salir-completa svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body.reloj-completo #abajo, body.reloj-completo #menu, body.reloj-completo #btnAnadir, body.reloj-completo #miniFoco { display: none !important; }
+.pantalla-reloj { position: fixed; inset: 0; z-index: 60; background: var(--fondo); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); animation: aparecer .25s ease; }
+.pantalla-reloj .salir-completa { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; opacity: .55; }
+.pantalla-reloj .pr-centro { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.pantalla-reloj .pr-reloj { width: min(78vw, 62vh, 520px); }
+.pantalla-reloj .tiempo { font-size: clamp(56px, 15vmin, 120px); font-weight: 300; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pantalla-reloj .pr-estado { color: var(--suave); font-size: clamp(14px, 2.4vmin, 18px); margin-top: 4px; }
+.pantalla-reloj .pr-que { display: flex; align-items: center; gap: 8px; font-size: clamp(16px, 2.8vmin, 22px); max-width: 80vw; text-align: center; }
+.pantalla-reloj .pr-controles { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.pantalla-reloj.modo-corto .avance, .pantalla-reloj.modo-largo .avance { stroke: var(--ok, #7E9E6B); }
+@media (orientation: landscape) and (max-height: 560px) {
+  .pantalla-reloj { flex-direction: row; gap: 40px; }
+  .pantalla-reloj .pr-reloj { width: min(70vh, 45vw); }
+  .pantalla-reloj .pr-controles { flex-direction: column; }
+}
+@keyframes aparecer { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }

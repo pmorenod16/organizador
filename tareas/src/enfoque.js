@@ -29,7 +29,8 @@ export function enfoque(ui) {
   const que = t ? `<span class="punto" style="background:${esc(p?.color || "var(--suave)")}"></span><span><b>${esc(t.titulo)}</b><small>${esc(p?.nombre || "Bandeja")}${t.pomos ? ` · ${t.pomos}${t.pomosEstimados ? "/" + t.pomosEstimados : ""} 🍅` : ""}</small></span>`
     : p || e.etiqueta ? `<span class="punto" style="background:${esc(p?.color || "var(--suave)")}"></span><span><b>${esc(e.etiqueta || "Estudio libre")}</b><small>${esc(p?.nombre || "Sin asignatura")} · sin tarea</small></span>`
     : `<span class="suave">Estudio libre · toca para elegir tarea o asignatura (opcional)</span>`;
-  return `<div class="enfoque modo-${e.modo} ${ui.pantallaCompleta ? "completa" : ""}">
+  if (ui.pantallaCompleta) return completa({ e, M, t, p, parado, subiendo, etiquetaReloj });
+  return `<div class="enfoque modo-${e.modo}">
     <header class="vista-cab"><div class="tit"><h1>Estudio</h1></div><div class="acc-cab"><button class="icono" data-info-metodos aria-label="Qué es cada método">?</button></div></header>
     <div class="metodos" role="tablist" data-nodeslizar>${Object.entries(P.METODOS).map(([k, m]) => `<button data-tipo="${k}" class="${e.tipo === k ? "on" : ""}" ${parado || e.tipo === k ? "" : "disabled"}><b>${m.nombre}</b><small>${m.corto}</small></button>`).join("")}</div>
     <p class="desc-metodo suave">${esc(M.desc)}</p>
@@ -37,6 +38,7 @@ export function enfoque(ui) {
     ${parado && !M.libre && !M.sinDescanso ? `<div class="seg modos">${Object.entries(P.NOMBRES).filter(([k]) => k !== "largo" || M.largo).map(([k, n]) => `<button data-modo="${k}" class="${e.modo === k ? "on" : ""}">${n}</button>`).join("")}</div>` : ""}
     ${parado && e.tipo === "cuenta" ? `<div class="seg minutos">${[15, 30, 45, 60, 90, 120].map(n => `<button data-minutos="${n}" class="${Number(e.minutos) === n ? "on" : ""}">${n < 60 ? n + " min" : n / 60 + " h"}</button>`).join("")}<button data-minutos-otro>Otro</button></div>` : ""}
     <div class="reloj">
+      <button class="icono btn-completa" data-completa aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="${R}" class="pista"/><circle cx="120" cy="120" r="${R}" class="avance" data-avance style="stroke-dasharray:${CIRC} ${CIRC};stroke-dashoffset:${CIRC * (1 - Math.max(0, Math.min(1, P.subiendo() ? (P.tiempo() / 60000 % 60) / 60 : 1 - P.tiempo() / P.total())))}"/></svg>
       <div class="centro-reloj"><div class="tiempo" data-tiempo>${P.formato(P.tiempo())}</div><div class="suave" data-estado>${etiquetaReloj}${e.estado === "pausa" ? " · en pausa" : ""}</div>
       ${e.plan ? `<div class="ciclos plan" title="Bloques de la sesión">${Array.from({ length: e.plan }, (_, i) => `<i class="${i < e.hechos ? "on" : i === e.hechos && e.modo === "foco" && !parado ? "en-curso" : ""}"></i>`).join("")}</div><div class="suave peque">${e.hechos >= e.plan ? "Sesión terminada" : `Bloque ${Math.min(e.hechos + (e.modo === "foco" ? 1 : 0), e.plan) || 1} de ${e.plan}`}</div>`
@@ -65,7 +67,7 @@ export function enfoque(ui) {
     <div class="ambiente">
       <label>🎧 <select data-ruido>${Object.entries(RUIDOS).map(([k, n]) => `<option value="${k}" ${ui.ruido === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <input type="range" min="0" max="1" step="0.05" value="${ui.volumen ?? 0.5}" data-volumen aria-label="Volumen">
-      <button class="btn peque" data-completa>${ui.pantallaCompleta ? "Salir de pantalla completa" : "Pantalla completa"}</button>
+      <button class="btn peque" data-completa>Pantalla completa</button>
     </div>
 
     <section class="resumen-foco">
@@ -74,6 +76,33 @@ export function enfoque(ui) {
       ${focosHoy.length ? `<ul class="sesiones">${focosHoy.slice(0, 12).map(f => `<li><span>${new Date(f.inicio).toTimeString().slice(0, 5)}</span><span>${esc(f.titulo || proyectoDe(f.proyectoId)?.nombre || "Estudio libre")}${f.metodo && f.metodo !== "pomodoro" ? ` <small class="suave">· ${esc(P.METODOS[f.metodo]?.nombre || "")}</small>` : ""}</span><span>${f.minutos} min</span><button class="icono peque" data-borrar-foco="${esc(f.id)}" aria-label="Borrar sesión">×</button></li>`).join("")}</ul>` : ""}
     </section>
     <p class="suave peque centrado consejo">Consejo: deja el móvil boca abajo y lejos. En los descansos, levántate y no mires el móvil.</p>
+  </div>`;
+}
+
+/** Pantalla completa: solo el reloj, qué estudias y los botones, sin nada más que distraiga */
+function completa({ e, M, t, p, parado, subiendo, etiquetaReloj }) {
+  const frac = Math.max(0, Math.min(1, subiendo ? (P.tiempo() / 60000 % 60) / 60 : 1 - P.tiempo() / P.total()));
+  const que = t ? t.titulo : e.etiqueta || (p ? p.nombre : "");
+  return `<div class="pantalla-reloj modo-${e.modo}" data-pantalla-reloj>
+    <button class="icono salir-completa" data-completa aria-label="Salir de pantalla completa"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+    <div class="pr-centro">
+      <div class="reloj pr-reloj">
+        <svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="${R}" class="pista"/><circle cx="120" cy="120" r="${R}" class="avance" data-avance style="stroke-dasharray:${CIRC} ${CIRC};stroke-dashoffset:${CIRC * (1 - frac)}"/></svg>
+        <div class="centro-reloj"><div class="tiempo" data-tiempo>${P.formato(P.tiempo())}</div>
+          <div class="pr-estado" data-estado>${etiquetaReloj}${e.estado === "pausa" ? " · en pausa" : ""}</div>
+          ${e.plan ? `<div class="ciclos plan">${Array.from({ length: e.plan }, (_, i) => `<i class="${i < e.hechos ? "on" : i === e.hechos && e.modo === "foco" && !parado ? "en-curso" : ""}"></i>`).join("")}</div>` : M.cada ? `<div class="ciclos">${Array.from({ length: M.cada() }, (_, i) => `<i class="${i < e.ciclos % M.cada() ? "on" : ""}"></i>`).join("")}</div>` : ""}
+        </div>
+      </div>
+      ${que ? `<div class="pr-que">${p ? `<span class="punto" style="background:${esc(p.color || "var(--suave)")}"></span>` : ""}${esc(que)}</div>` : ""}
+    </div>
+    <div class="pr-controles">
+      ${parado ? `<button class="btn primario enorme" data-p="empezar">${icono("play")} ${e.modo !== "foco" ? "Empezar descanso" : e.plan && e.hechos > 0 && e.hechos < e.plan ? `Empezar bloque ${e.hechos + 1}` : "Empezar"}</button>` : ""}
+      ${!parado && e.tipo === "flow" && e.modo === "foco" ? `<button class="btn primario enorme" data-p="descansar">Descansar</button>` : ""}
+      ${e.estado === "corriendo" && !(e.tipo === "flow" && e.modo === "foco") ? `<button class="btn enorme" data-p="pausar">Pausa</button>` : ""}
+      ${e.estado === "pausa" ? `<button class="btn primario enorme" data-p="reanudar">Seguir</button>` : ""}
+      ${!parado ? `<button class="btn" data-p="parar">${subiendo ? "Terminar" : "Parar"}</button>` : ""}
+      ${e.modo !== "foco" ? `<button class="btn" data-p="saltar">Saltar descanso</button>` : ""}
+    </div>
   </div>`;
 }
 

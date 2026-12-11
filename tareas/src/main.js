@@ -13,7 +13,7 @@ import { menu, seccionesDe } from "./selectores.js";
 import { pedirTexto, confirmar } from "./ui.js";
 import { reprogramar, notificarWeb } from "./avisos.js";
 import { ruido, volumenRuido } from "./sonido.js";
-import { esNativo, alTocarAviso } from "./nativo.js";
+import { esNativo, alTocarAviso, pantallaEncendida } from "./nativo.js";
 import { hoyISO, sumarDias, lunesDe } from "./fechas.js";
 import { deVista } from "./logica.js";
 import * as Act from "./actualizar.js";
@@ -428,6 +428,20 @@ function elegirMetodo(t, minSes) {
     }));
   });
 }
+/** Pantalla completa del reloj: tapa toda la app, pide al navegador o al móvil quitar las barras y mantiene la pantalla encendida */
+async function pantallaCompleta(si) {
+  UI.pantallaCompleta = si;
+  document.body.classList.toggle("reloj-completo", si);
+  try { si ? await document.documentElement.requestFullscreen?.({ navigationUI: "hide" }) : document.fullscreenElement && (await document.exitFullscreen()); } catch {}
+  pantallaEncendida(si || P.estado().estado === "corriendo");
+  if (si && UI.ruta !== "enfoque") location.hash = "#/enfoque";
+  pintar();
+}
+// si se sale con el botón atrás del móvil o la tecla Esc, se sale también de la vista
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && UI.pantallaCompleta) pantallaCompleta(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && UI.pantallaCompleta) pantallaCompleta(false); });
+window.addEventListener("hashchange", () => { if (UI.pantallaCompleta && !location.hash.startsWith("#/enfoque")) pantallaCompleta(false); });
+
 function alFoco(id) {
   if (P.estado().estado !== "parado") { P.elegirTarea(id); toast("Ahora con esta tarea"); location.hash = "#/enfoque"; return; }
   estudiar(id);
@@ -450,7 +464,6 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { P.comprobar(); Bl.sincronizar(P.estado(), P.subiendo(), true); if (S.listo) { pintar(); Cal.alAbrir(); W.alVolver(accionesWidget); } } });
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && UI.pantallaCompleta) { UI.pantallaCompleta = false; pintar(); } });
 $("#miniFoco").addEventListener("click", e => { const b = e.target.closest("[data-mini-p]"); if (b) { e.preventDefault(); P[b.dataset.miniP](); } });
 
 function elegirTarea() {
@@ -531,11 +544,7 @@ v.addEventListener("click", async e => {
   if (d.subCheck) { const s = S.tareas.find(x => x.id === d.subCheck); if (s) { vibrar(); D.alternar(s); } return; }
   if (d.acabarTarea) { const x = S.tareas.find(y => y.id === d.acabarTarea); if (x) { const r = await D.alternar(x); toast(r.texto, { accion: "Deshacer", alPulsar: r.deshacer }); P.elegirTarea(null); } return; }
   if (d.borrarFoco) { D.borrarFoco(d.borrarFoco); return; }
-  if (d.completa !== undefined) {
-    UI.pantallaCompleta = !UI.pantallaCompleta;
-    try { UI.pantallaCompleta ? await document.documentElement.requestFullscreen?.() : document.fullscreenElement && (await document.exitFullscreen()); } catch {}
-    pintar(); return;
-  }
+  if (d.completa !== undefined) return pantallaCompleta(!UI.pantallaCompleta);
   // ajustes
   if (d.permiso !== undefined) { await A.activarPermiso(); pintar(); return; }
   if (d.exportar !== undefined) return A.exportar();
