@@ -57,7 +57,7 @@ public class TemporizadorPlugin extends Plugin {
         String color = call.getString("color", "#8E7CC3");
 
         Intent abrir = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
-        if (abrir != null) abrir.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        if (abrir != null) { abrir.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT); abrir.putExtra("tasca_accion", "ver-estudio"); }
         PendingIntent pi = PendingIntent.getActivity(ctx, ID, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         int icono = ctx.getResources().getIdentifier("ic_stat_tasca", "drawable", ctx.getPackageName());

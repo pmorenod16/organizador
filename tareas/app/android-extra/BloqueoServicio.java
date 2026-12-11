@@ -84,6 +84,9 @@ public class BloqueoServicio extends Service {
                 .setSmallIcon(icono)
                 .setContentTitle("Estudiando")
                 .setContentText("Las apps que distraen están bloqueadas")
+                .setContentIntent(android.app.PendingIntent.getActivity(this, 4001,
+                    new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("tasca_accion", "ver-estudio"),
+                    android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT))
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .build();
