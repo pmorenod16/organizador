@@ -20,6 +20,7 @@ export const cargadoEn = () => cargado;
 
 let token = null;
 export const usarToken = fn => { token = fn; };
+export const idToken = () => token?.();
 
 export const lista = () => (S.ajustes.calendarios || []).filter(c => c.url);
 const activos = () => (S.ajustes.verEventos === false ? [] : lista().filter(c => c.activo !== false));

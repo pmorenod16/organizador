@@ -31,8 +31,9 @@ import java.util.Set;
 public class BloqueoPlugin extends Plugin {
 
     /** Permiso «Acceso al uso»: para saber qué app está delante */
-    private boolean accesoUso() {
-        Context ctx = getContext();
+    private boolean accesoUso() { return accesoUso(getContext()); }
+
+    static boolean accesoUso(Context ctx) {
         AppOpsManager ops = (AppOpsManager) ctx.getSystemService(Context.APP_OPS_SERVICE);
         int modo = Build.VERSION.SDK_INT >= 29
             ? ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.getPackageName())
@@ -161,5 +162,19 @@ public class BloqueoPlugin extends Plugin {
             else { BloqueoServicio.parar(getContext()); r.put("arrancado", false); }
         } catch (Exception e) { r.put("arrancado", false); r.put("error", e.getClass().getSimpleName() + ": " + e.getMessage()); }
         call.resolve(r);
+    }
+
+    /** Token de avisos push de este móvil (para que tus otros dispositivos le avisen al empezar a estudiar) */
+    @PluginMethod
+    public void tokenPush(PluginCall call) {
+        String disp = call.getString("disp", "");
+        getContext().getSharedPreferences(BloqueoServicio.PREFS, Context.MODE_PRIVATE).edit().putString("disp", disp).apply();
+        try {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> {
+                JSObject r = new JSObject();
+                if (t.isSuccessful() && t.getResult() != null) { r.put("token", t.getResult()); call.resolve(r); }
+                else call.reject("sin token: " + (t.getException() != null ? t.getException().getMessage() : "?"));
+            });
+        } catch (Exception e) { call.reject("sin push: " + e.getMessage()); }
     }
 }

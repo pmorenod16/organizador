@@ -31,6 +31,8 @@ jobs:
           PID=$(node -e 'console.log(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT).project_id)')
           npx wrangler deploy --var OWNER_UID:"$OWNER" --var FIREBASE_PROJECT_ID:"$PID"
           echo "$GEMINI_API_KEY" | npx wrangler secret put GEMINI_API_KEY
+          # para los avisos push entre dispositivos (bloqueo de apps en todos tus móviles)
+          echo "$FIREBASE_SERVICE_ACCOUNT" | npx wrangler secret put FIREBASE_SERVICE_ACCOUNT
 
       - name: Publicar las reglas de Firestore
         env:

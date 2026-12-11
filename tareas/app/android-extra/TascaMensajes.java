@@ -1,0 +1,43 @@
+package io.github.pmorenod16.tasca;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import com.google.firebase.messaging.FirebaseMessagingService;
+import com.google.firebase.messaging.RemoteMessage;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Avisos push de tus otros dispositivos: si empiezas a estudiar en el ordenador (o en otro móvil), este móvil
+ * bloquea las apps aunque Tasca esté cerrada; si paras, las desbloquea.
+ */
+public class TascaMensajes extends FirebaseMessagingService {
+    @Override
+    public void onNewToken(String token) {
+        getSharedPreferences(BloqueoServicio.PREFS, MODE_PRIVATE).edit().putString("token_push", token).putBoolean("token_nuevo", true).apply();
+    }
+
+    @Override
+    public void onMessageReceived(RemoteMessage m) {
+        Map<String, String> d = m.getData();
+        if (!"reloj".equals(d.get("tipo"))) return;
+        Context c = getApplicationContext();
+        SharedPreferences p = c.getSharedPreferences(BloqueoServicio.PREFS, MODE_PRIVATE);
+        if (d.get("origen") != null && d.get("origen").equals(p.getString("disp", ""))) return; // lo he mandado yo
+        long enviado = parse(d.get("enviado"));
+        if (enviado > 0 && enviado < p.getLong("push_ultimo", 0)) return; // llega uno más viejo que el último
+        long hasta = parse(d.get("hasta"));
+        String a = d.get("apps");
+        Set<String> apps = a == null || a.isEmpty() ? new HashSet<>() : new HashSet<>(Arrays.asList(a.split(",")));
+        if (apps.isEmpty()) apps = new HashSet<>(p.getStringSet("apps", new HashSet<>()));
+        p.edit().putStringSet("apps", apps).putLong("hasta", hasta).putLong("push_ultimo", enviado).commit();
+        try {
+            if (hasta > System.currentTimeMillis() && !apps.isEmpty() && BloqueoPlugin.accesoUso(c)) BloqueoServicio.arrancar(c);
+            else BloqueoServicio.parar(c);
+        } catch (Exception ignored) {}
+    }
+
+    private static long parse(String s) { try { return Long.parseLong(s); } catch (Exception e) { return 0; } }
+}

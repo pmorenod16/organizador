@@ -186,6 +186,12 @@ export async function cambiarMuchas(lista) {
   }
 }
 
+/** Este dispositivo, para los avisos push (el id del documento sale del token, así no se repite) */
+export async function guardarDispositivo({ token, disp }) {
+  const id = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)))).slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
+  return F.setDoc(doc("dispositivos", id), { token, disp, modelo: navigator.userAgent.slice(0, 120), t: Date.now() });
+}
+
 // ---------- pomodoro ----------
 let alReloj = null;
 export const escucharReloj = fn => { alReloj = fn; };

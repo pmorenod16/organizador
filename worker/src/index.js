@@ -1,6 +1,7 @@
 // Worker del Organizador: descarga los calendarios iCal (el móvil no puede por CORS) y habla
 // con Gemini guardando la clave. Los calendarios se expanden en el móvil (src/ical.js).
 import { usuarioDe } from "./auth.js";
+import { reloj } from "./push.js";
 
 const ORIGENES = ["https://pmorenod16.github.io", "capacitor://localhost", "https://localhost", "http://localhost:8080"];
 
@@ -55,6 +56,10 @@ export function crearApp({ verificar, fetchFn = (u, o) => fetch(u, o), rutas = {
       try { body = await req.json(); } catch { return json(req, { error: "cuerpo no válido" }, 400); }
       const ruta = new URL(req.url).pathname;
       if (ruta === "/calendarios") return calendarios(req, body, { fetchFn });
+      if (ruta === "/reloj") {
+        try { return await reloj(req, body, env, uid, { json: (d, st) => json(req, d, st), fetchFn }); }
+        catch (e) { return json(req, { error: String(e.message || e) }, 502); }
+      }
       if (!dueno) return json(req, { error: "no autorizado" }, 403);
       if (rutas[ruta]) return rutas[ruta](req, body, env, { json: (d, s) => json(req, d, s), fetchFn });
       return json(req, { error: "ruta" }, 404);

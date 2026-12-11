@@ -6,6 +6,11 @@ import { S } from "./datos.js";
 import { esNativo, llamar } from "./nativo.js";
 import { esc, hoja, toast } from "./ui.js";
 import { normal } from "./logica.js";
+import { WORKER_URL } from "../../config.js";
+import { idToken } from "./calendarios.js";
+
+/** Identificador de este dispositivo (el mismo que usa el reloj compartido) */
+export const dispositivo = () => { try { let d = localStorage.getItem("tasca.dispositivo"); if (!d) localStorage.setItem("tasca.dispositivo", d = Math.random().toString(36).slice(2, 10)); return d; } catch { return "x"; } };
 
 // apps que se proponen la primera vez (si las tienes instaladas), además de todos los juegos
 const SUGERIDAS = [
@@ -32,14 +37,19 @@ export async function apps() {
 }
 
 let ultima = "";
+/** Hasta cuándo hay que bloquear según el reloj (0 = nada) */
+function hastaDe(P, subiendo) {
+  const c = conf();
+  if (c.activo && c.apps.length && P.estado === "corriendo" && (P.modo === "foco" || c.descansos))
+    return subiendo ? Date.now() + 6 * 3600e3 : P.fin; // con cuenta atrás se levanta solo al acabar el bloque
+  return 0;
+}
 /** Le dice al servicio qué bloquear y hasta cuándo, según el reloj de Estudio */
 export function sincronizar(P, subiendo, forzar) {
   if (forzar) ultima = "";
   if (!esNativo()) return;
   const c = conf();
-  let hasta = 0;
-  if (c.activo && c.apps.length && P.estado === "corriendo" && (P.modo === "foco" || c.descansos))
-    hasta = subiendo ? Date.now() + 6 * 3600e3 : P.fin; // con cuenta atrás se levanta solo al acabar el bloque
+  const hasta = hastaDe(P, subiendo);
   const clave = Math.round(hasta / 60000) + "|" + c.apps.join(",");
   if (clave === ultima) return;
   ultima = clave;
@@ -128,4 +138,35 @@ export async function probar() {
   ultima = "";
   if (r?.error) return toast("No ha podido arrancar: " + r.error);
   toast("Bloqueo de prueba durante 1 minuto: abre ahora una de las apps");
+}
+
+// ---------------- en todos tus dispositivos ----------------
+// Cuando el reloj cambia aquí, el servidor manda un aviso push a tus otros móviles con Tasca, que bloquean
+// (o desbloquean) las apps aunque tengan la app cerrada.
+let ultimoAviso = "";
+export function avisarOtros(P, subiendo) {
+  const c = conf();
+  if (!c.activo && !ultimoAviso) return; // nunca has activado el bloqueo: nada que avisar
+  const hasta = hastaDe(P, subiendo);
+  const clave = Math.round(hasta / 30000) + "|" + c.apps.join(",");
+  if (clave === ultimoAviso) return;
+  ultimoAviso = clave;
+  (async () => {
+    try {
+      const t = await idToken(); if (!t) return;
+      await fetch(WORKER_URL.replace(/\/$/, "") + "/reloj", {
+        method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
+        body: JSON.stringify({ hasta, apps: c.apps, origen: dispositivo(), titulo: P.etiqueta || "" }),
+      });
+    } catch (e) { console.warn("aviso a otros dispositivos", e); ultimoAviso = ""; }
+  })();
+}
+
+/** Este móvil se apunta para recibir los avisos (solo en la app de Android) */
+export async function registrarPush() {
+  if (!esNativo()) return;
+  try {
+    const r = await llamar("Bloqueo", "tokenPush", { disp: dispositivo() });
+    if (r?.token) await D.guardarDispositivo({ token: r.token, disp: dispositivo() });
+  } catch (e) { console.warn("push", e); } // APK antiguo o sin Google Play
 }
