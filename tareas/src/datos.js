@@ -193,6 +193,20 @@ export async function guardarDispositivo({ token, disp }) {
 }
 
 // ---------- pomodoro ----------
+/** Diferencia entre la hora del servidor y la de este dispositivo (ms). Los relojes de los móviles y los
+ *  ordenadores pueden ir unos segundos adelantados o atrasados: con esto el reloj de Estudio cuadra en todos. */
+export async function desfaseServidor(disp) {
+  try {
+    const ref = doc("config", "hora_" + disp);
+    const t0 = Date.now();
+    await F.setDoc(ref, { s: F.serverTimestamp(), l: t0 });
+    const t1 = Date.now();
+    const d = await F.getDocFromServer(ref);
+    const s = d.data()?.s?.toMillis?.();
+    if (!s || t1 - t0 > 5000) return null; // sin red o muy lenta: no se fía
+    return s - (t0 + t1) / 2;
+  } catch { return null; }
+}
 let alReloj = null;
 export const escucharReloj = fn => { alReloj = fn; };
 export const guardarReloj = p => (F ? F.setDoc(doc("config", "reloj"), limpio(p)).catch(e => console.warn("reloj", e)) : null);

@@ -91,6 +91,7 @@ Au.onAuthStateChanged(auth, user => {
   Cal.usarToken(() => user.getIdToken());
   D.iniciar(F, db, user);
   setTimeout(() => Bl.registrarPush(), 3000);
+  setTimeout(() => P.calibrar(), 1500);
 });
 
 // ---------- estado de la interfaz ----------

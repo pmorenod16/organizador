@@ -156,7 +156,7 @@ export function avisarOtros(P, subiendo) {
       const t = await idToken(); if (!t) return;
       await fetch(WORKER_URL.replace(/\/$/, "") + "/reloj", {
         method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
-        body: JSON.stringify({ hasta, apps: c.apps, origen: dispositivo(), titulo: P.etiqueta || "" }),
+        body: JSON.stringify({ hasta, ahora: Date.now(), apps: c.apps, origen: dispositivo(), titulo: P.etiqueta || "" }),
       });
     } catch (e) { console.warn("aviso a otros dispositivos", e); ultimoAviso = ""; }
   })();

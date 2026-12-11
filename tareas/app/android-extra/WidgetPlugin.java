@@ -27,7 +27,7 @@ public class WidgetPlugin extends Plugin {
 
     @PluginMethod
     public void estudio(PluginCall call) {
-        TascaWidgetEstudio.guardarEstado(getContext(), call.getString("datos", "{}"), call.getLong("fin", 0L));
+        TascaWidgetEstudio.guardarEstado(getContext(), call.getString("datos", "{}"), TemporizadorPlugin.numero(call, "fin", 0L));
         call.resolve();
     }
 

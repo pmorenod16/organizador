@@ -29,6 +29,9 @@ public class TascaMensajes extends FirebaseMessagingService {
         long enviado = parse(d.get("enviado"));
         if (enviado > 0 && enviado < p.getLong("push_ultimo", 0)) return; // llega uno más viejo que el último
         long hasta = parse(d.get("hasta"));
+        // los relojes de los dispositivos no van exactos: se usa lo que quedaba al enviarlo, no la hora del otro
+        long ahoraOrigen = parse(d.get("ahora"));
+        if (hasta > 0 && ahoraOrigen > 0) hasta = System.currentTimeMillis() + (hasta - ahoraOrigen);
         String a = d.get("apps");
         Set<String> apps = a == null || a.isEmpty() ? new HashSet<>() : new HashSet<>(Arrays.asList(a.split(",")));
         if (apps.isEmpty()) apps = new HashSet<>(p.getStringSet("apps", new HashSet<>()));

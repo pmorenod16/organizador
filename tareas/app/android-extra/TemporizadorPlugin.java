@@ -50,10 +50,10 @@ public class TemporizadorPlugin extends Plugin {
         Context ctx = getContext();
         String titulo = call.getString("titulo", "Enfoque");
         String texto = call.getString("texto", "");
-        long base = call.getLong("base", System.currentTimeMillis());
+        long base = numero(call, "base", System.currentTimeMillis());
         boolean cuentaAtras = call.getBoolean("cuentaAtras", true);
         boolean pausa = call.getBoolean("pausa", false);
-        long restante = call.getLong("restante", 0L);   // en pausa: lo que queda (o lo que llevas, si cuenta hacia arriba)
+        long restante = numero(call, "restante", 0L);   // en pausa: lo que queda (o lo que llevas, si cuenta hacia arriba)
         String color = call.getString("color", "#8E7CC3");
 
         Intent abrir = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
@@ -99,6 +99,13 @@ public class TemporizadorPlugin extends Plugin {
         ultima = n; visible = true;
         gestor().notify(ID, n);
         call.resolve();
+    }
+
+    /** Número de la llamada venga como venga (entero, largo o decimal): getLong devolvía 0 si llegaba con decimales */
+    static long numero(PluginCall call, String nombre, long defecto) {
+        Object o = call.getData().opt(nombre);
+        if (o instanceof Number) return ((Number) o).longValue();
+        try { return Long.parseLong(String.valueOf(o)); } catch (Exception e) { return defecto; }
     }
 
     static String formato(long ms) {

@@ -15,14 +15,30 @@ const subs = new Set();
 // y lo que llega de otro dispositivo, si es más nuevo, se aplica tal cual.
 const DISP = dispositivo();
 let aplicando = false, tSubir = 0;
+// en el servidor las horas van en «hora del servidor»; cada dispositivo suma o resta su desfase
+let desfase = 0;
+const HORAS = ["fin", "inicio", "empezado", "t", "registrado"];
+const mover = (o, ms) => { const x = { ...o }; for (const k of HORAS) if (x[k]) x[k] = Math.round(x[k] + ms); return x; };
+let ultimoRemoto = null;
+export function calibrar() {
+  D.desfaseServidor(DISP).then(d => {
+    if (d == null || Math.abs(d) > 12 * 3600e3) return;
+    desfase = Math.round(d);
+    // si ya habíamos cogido el reloj de otro dispositivo sin calibrar, se vuelve a aplicar bien
+    if (ultimoRemoto && P.de === ultimoRemoto.de) { aplicando = true; try { P = { ...base, ...mover(ultimoRemoto, -desfase) }; programarFin(); guardar(); } finally { aplicando = false; } }
+  });
+}
 const guardar = () => {
   if (!aplicando) { P.t = Date.now(); P.de = DISP; }
   try { localStorage.setItem(LS, JSON.stringify(P)); } catch {}
   subs.forEach(f => f(P)); reloj();
-  if (!aplicando) { clearTimeout(tSubir); tSubir = setTimeout(() => { D.guardarReloj(P); avisarOtros(P, subiendo()); }, 200); }
+  if (!aplicando) { clearTimeout(tSubir); tSubir = setTimeout(() => { D.guardarReloj(mover(P, desfase)); avisarOtros(P, subiendo()); }, 200); }
 };
 function remoto(r) {
-  if (!r || r.de === DISP || (r.t || 0) <= (P.t || 0)) return;
+  if (!r || r.de === DISP) return;
+  ultimoRemoto = r;
+  r = mover(r, -desfase);
+  if ((r.t || 0) <= (P.t || 0)) return;
   aplicando = true;
   try { P = { ...base, ...r }; programarFin(); guardar(); } finally { aplicando = false; }
 }

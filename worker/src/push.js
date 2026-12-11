@@ -41,6 +41,7 @@ export async function reloj(req, body, env, uid, { json, fetchFn }) {
     tipo: "reloj",
     hasta: String(Math.max(0, Number(body.hasta) || 0)),
     apps: (Array.isArray(body.apps) ? body.apps : []).map(texto).filter(a => /^[\w.]+$/.test(a)).slice(0, 200).join(","),
+    ahora: String(Math.max(0, Number(body.ahora) || 0)),
     origen, titulo: texto(body.titulo), enviado: String(Date.now()),
   };
   let enviados = 0;
