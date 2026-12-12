@@ -11,6 +11,7 @@ import { icono } from "./lista.js";
 import * as Cal from "./calendarios.js";
 import * as Bl from "./bloqueo.js";
 import * as Co from "./correo.js";
+import * as Ins from "./instalar.js";
 
 export const APK_URL = "https://github.com/pmorenod16/organizador/releases/download/tasca/tasca.apk";
 
@@ -59,6 +60,7 @@ export function ajustes({ email, version }) {
     <div class="fila-ajuste"><span>Color</span><div class="elegir-color">${[["violeta", "#AFA3D6", "Violeta claro"], ["azul", "#9DBEDB", "Azul claro"], ["rojo", "#DDA3A0", "Rojo suave"], ["arena", "#C6A690", "Arena"]].map(([k, c, n]) => `<button type="button" data-color="${k}" style="background:${c}" class="${(a.color || "violeta") === k ? "on" : ""}" aria-label="${n}" title="${n}"></button>`).join("")}</div></div>
     <label class="fila-ajuste"><span>Tema</span><select data-aj="tema"><option value="auto" ${a.tema === "auto" ? "selected" : ""}>Como el sistema</option><option value="claro" ${a.tema === "claro" ? "selected" : ""}>Claro</option><option value="oscuro" ${a.tema === "oscuro" ? "selected" : ""}>Oscuro</option></select></label>
   </section>
+  ${esNativo() ? "" : `<section class="caja" id="instalar"><h2>App para el ordenador</h2>${Ins.caja()}</section>`}
   <section class="caja">
     <h2>App del móvil</h2>
     ${esNativo() ? `<p class="suave">Estás usando la app de Android. Se actualiza sola, como la web.</p>` : `<p class="suave">Para Android, descarga el APK e instálalo (permite instalar apps de esta fuente si lo pide). También puedes añadir esta web a la pantalla de inicio desde el menú del navegador.</p><a class="btn" href="${APK_URL}">Descargar el APK</a>`}

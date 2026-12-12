@@ -1,7 +1,7 @@
 {
   "name": "Tasca",
   "short_name": "Tasca",
-  "description": "Tareas, calendario y Pomodoro para estudiar",
+  "description": "Tareas, calendario y estudio (Pomodoro y más)",
   "start_url": "./#/hoy",
   "scope": "./",
   "display": "standalone",
@@ -9,14 +9,45 @@
   "theme_color": "#F3F3F1",
   "lang": "es",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ],
   "shortcuts": [
-    { "name": "Hoy", "url": "./#/hoy" },
-    { "name": "Enfoque", "url": "./#/enfoque" },
-    { "name": "Calendario", "url": "./#/calendario" }
-  ]
+    {
+      "name": "Hoy",
+      "url": "./#/hoy"
+    },
+    {
+      "name": "Estudio",
+      "url": "./#/enfoque"
+    },
+    {
+      "name": "Próximo",
+      "url": "./#/proximos"
+    },
+    {
+      "name": "Añadir tarea",
+      "url": "./?anadir=1#/hoy"
+    }
+  ],
+  "id": "./"
 }

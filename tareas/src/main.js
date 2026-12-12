@@ -22,6 +22,7 @@ import * as Bl from "./bloqueo.js";
 import * as W from "./widget.js";
 import * as Co from "./correo.js";
 import * as Comp from "./compartir.js";
+import * as Ins from "./instalar.js";
 import { fechaBonita, minutosTexto } from "./fechas.js";
 import { minutosEntre } from "./sesiones.js";
 import { conEnlaces } from "./ui.js";
@@ -92,6 +93,7 @@ Au.onAuthStateChanged(auth, user => {
   D.iniciar(F, db, user);
   setTimeout(() => Bl.registrarPush(), 3000);
   setTimeout(() => P.calibrar(), 1500);
+  Ins.alCambiar(() => { if (S.listo && UI.ruta === "ajustes") pintar(); pintarMenu(); });
 });
 
 // ---------- estado de la interfaz ----------
@@ -110,6 +112,7 @@ window.addEventListener("hashchange", () => { leerRuta(); pintar(); window.scrol
 D.alCambiar((s, err) => {
   if (err) { if (!s.listo) fallo("No se pueden leer los datos: " + (err.code || err.message)); else toast("Sin permiso o sin conexión con la base de datos"); return; }
   if (!s.listo) return;
+  if (!$("#carga").hidden && new URLSearchParams(location.search).has("anadir")) { history.replaceState(null, "", location.pathname + location.hash); setTimeout(() => anadir({ fecha: hoyISO() }), 400); }
   if (!$("#carga").hidden) { mostrar("app"); primeraCarga(); setTimeout(() => W.alVolver(accionesWidget), 300); }
   tema(s.ajustes.tema); color(s.ajustes.color); try { localStorage.setItem("tasca.tema", s.ajustes.tema || "auto"); localStorage.setItem("tasca.color", s.ajustes.color || "violeta"); } catch {}
   pintar();
@@ -309,7 +312,7 @@ function pintarMenu() {
     <h3>Mis proyectos <button class="icono peque" data-nuevo-proyecto aria-label="Añadir proyecto">${icono("mas")}</button></h3>
     <nav>${S.proyectos.filter(p => !p.archivado).map(p => it("proyecto/" + p.id, esc(p.nombre) + (p.compartido ? ' <span class="marca-comp" title="Compartido">👥</span>' : ""), "almohadilla", contar("proyecto", { proyectoId: p.id }), p.color)).join("") || `<p class="suave peque">Crea uno por asignatura o importa tus CSV de Todoist.</p>`}
       <button class="enlace-menu" data-importar-abrir>${icono("importar")} Importar CSV de Todoist</button></nav>
-    <nav class="pie-menu">${it("ajustes", "Ajustes", "ajustes")}</nav>`;
+    <nav class="pie-menu">${!esNativo() && Ins.sePuede() && !Ins.instalada() ? `<button class="enlace-menu" data-instalar>${icono("importar")} Instalar en el ordenador</button>` : ""}${it("ajustes", "Ajustes", "ajustes")}</nav>`;
   const pes = pestanaDe(UI.ruta);
   const abajo = $("#abajo");
   const pestana = ([r, n, i]) => `<a href="#/${r}" data-pes="${r}">${icono(i)}<span>${n}</span><i class="globo" hidden></i></a>`;
@@ -554,6 +557,7 @@ v.addEventListener("click", async e => {
   if (d.bloqXiaomi !== undefined) return Bl.abrirXiaomi();
   if (d.bloqInfo !== undefined) return Bl.abrirInfo();
   if (d.bloqElegir !== undefined) return Bl.elegir();
+  if (d.instalar !== undefined) { if (await Ins.instalar()) toast("¡Instalada! Búscala en el escritorio o en el menú de inicio"); pintar(); return; }
   if (d.correoCopiar) return Co.copiar(d.correoCopiar);
   if (d.correoHecho !== undefined) return Co.hecho();
   if (d.color) { color(d.color); D.guardarAjustes({ color: d.color }); return; }
