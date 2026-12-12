@@ -1,5 +1,5 @@
 // Actualización automática, como en el Armario: la app (web y APK, que carga la web publicada) mira si
-// hay una versión nueva al abrirse, al volver a la app y cada 30 min; si la hay, se recarga sola.
+// hay una versión nueva al abrirse, al volver a la app o a la ventana y cada 5 min; si la hay, se recarga sola.
 import { toast, hayHoja } from "./ui.js";
 
 export let VERSION = null;
@@ -38,5 +38,6 @@ export async function comprobar({ manual = false } = {}) {
 export function empezar() {
   comprobar(); // guarda la versión con la que se ha abierto
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") comprobar(); });
-  setInterval(() => comprobar(), 30 * 60 * 1000);
+  window.addEventListener("focus", () => comprobar()); // en el ordenador: al volver a la ventana
+  setInterval(() => comprobar(), 5 * 60 * 1000);
 }
