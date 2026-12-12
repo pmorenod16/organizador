@@ -50,10 +50,10 @@ export function ajustes({ email, version }) {
     <label class="fila-ajuste"><span>Aviso por defecto al poner hora</span><select data-aj="aviso">${[[0, "A la hora"], [5, "5 min antes"], [10, "10 min antes"], [15, "15 min antes"], [30, "30 min antes"], [60, "1 h antes"], ["", "Sin aviso"]].map(([v, n]) => `<option value="${v}" ${String(a.aviso ?? "") === String(v) ? "selected" : ""}>${n}</option>`).join("")}</select></label>
   </section>
   <section class="caja">
-    <h2>Pomodoro</h2>
+    <h2>Estudio</h2>
     ${num("foco", "Concentración", 5, 120)}${num("corto", "Descanso corto", 1, 30)}${num("largo", "Descanso largo", 5, 60)}
-    ${num("cadaLargo", "Descanso largo cada", 2, 8, "pomodoros")}${num("objetivo", "Objetivo diario", 1, 20, "pomodoros")}
-    ${sw("autoDescanso", "Empezar el descanso solo")}${sw("autoFoco", "Empezar el siguiente pomodoro solo")}${sw("sonidoFin", "Sonido al terminar")}
+    ${num("cadaLargo", "Descanso largo cada", 2, 8, "pomodoros")}${num("objetivo", "Objetivo diario", 1, 20, "bloques")}
+    ${sw("autoDescanso", "Empezar el descanso solo")}${sw("autoFoco", "Empezar solo el siguiente bloque de estudio de la sesión")}${sw("sonidoFin", "Sonido al terminar")}
   </section>
   <section class="caja">
     <h2>Aspecto</h2>

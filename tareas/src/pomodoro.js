@@ -188,7 +188,9 @@ export function comprobar({ silencioso = false } = {}) {
   return { eraFoco: r.eraFoco, sinDescanso: m.sinDescanso, terminada: r.terminada, texto };
 }
 const hora = ms => new Date(ms).toTimeString().slice(0, 5);
-const siguienteTexto = () => (P.plan ? `Toca para empezar el bloque ${Math.min(P.hechos + 1, P.plan)} de ${P.plan}.` : "Vuelta a concentrarse.");
+const siguienteTexto = () => P.estado === "corriendo"
+  ? `${P.plan ? `Bloque ${Math.min(P.hechos + 1, P.plan)} de ${P.plan}` : "Siguiente bloque de estudio"} hasta las ${hora(P.fin)}.`
+  : P.plan ? `Toca para empezar el bloque ${Math.min(P.hechos + 1, P.plan)} de ${P.plan}.` : "Toca para empezar el siguiente bloque de estudio.";
 const textoFin = (eraFoco, m = met()) => eraFoco ? (m.sinDescanso ? ["¡Tiempo!", "Has terminado el bloque."] : ["¡Bloque terminado!", "Toca descansar un poco."]) : ["Se acabó el descanso", "Vuelta a concentrarse."];
 
 // avisos del sistema (APK), aunque la app esté en segundo plano: fin del bloque y fin del descanso,
