@@ -34,7 +34,7 @@ const limpio = o => JSON.parse(JSON.stringify(o)); // Firestore no admite undefi
 export const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 export const AJUSTES_BASE = {
-  foco: 25, corto: 5, largo: 15, cadaLargo: 4, autoDescanso: true, autoFoco: false,
+  foco: 25, corto: 5, largo: 15, cadaLargo: 4, autoDescanso: true, autoFoco: true,
   objetivo: 8, sonidoFin: true, aviso: 10, semanaEmpieza: 1, tema: "auto",
 };
 

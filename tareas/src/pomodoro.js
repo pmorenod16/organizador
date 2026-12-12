@@ -32,7 +32,7 @@ const guardar = () => {
   if (!aplicando) { P.t = Date.now(); P.de = DISP; }
   try { localStorage.setItem(LS, JSON.stringify(P)); } catch {}
   subs.forEach(f => f(P)); reloj();
-  if (!aplicando) { clearTimeout(tSubir); tSubir = setTimeout(() => { D.guardarReloj(mover(P, desfase)); avisarOtros(P, subiendo()); }, 200); }
+  if (!aplicando) { clearTimeout(tSubir); tSubir = setTimeout(() => { D.guardarReloj(mover(P, desfase)); avisarOtros(P, subiendo(), cadena()); }, 200); }
 };
 function remoto(r) {
   if (!r || r.de === DISP) return;
@@ -131,6 +131,29 @@ function registrar(minutos, tipo = P.tipo, inicio = P.empezado) {
 }
 
 /** Pasa al siguiente tramo (bloque → descanso → bloque…) a la hora en que terminó el anterior. */
+const autoFoco = () => S.ajustes.autoFoco !== false;
+
+/** Los tramos que vienen encadenados desde ahora (el actual y los que empezarán solos): [{ modo, ini, fin, n }] */
+export function cadena(max = 12) {
+  if (subiendo() || P.estado !== "corriendo") return [];
+  const m = met(), out = [];
+  let modo = P.modo, ciclos = P.ciclos, hechos = P.hechos, fin = P.fin;
+  out.push({ modo, ini: P.inicio || Date.now(), fin, n: hechos + 1 });
+  for (let i = 0; i < max; i++) {
+    const eraFoco = modo === "foco";
+    let terminada = false;
+    if (eraFoco) {
+      ciclos++; if (P.plan) hechos++;
+      terminada = !!m.sinDescanso || (P.plan && hechos >= P.plan);
+      modo = terminada ? "foco" : m.cada && ciclos % m.cada() === 0 ? "largo" : "corto";
+    } else modo = "foco";
+    if (terminada || m.libre || !(eraFoco ? P.plan || S.ajustes.autoDescanso : P.plan || autoFoco())) break;
+    const ini = fin; fin = ini + duracion(modo);
+    out.push({ modo, ini, fin, n: hechos + 1 });
+  }
+  return out;
+}
+
 function avanzar() {
   const finAnt = P.fin, eraFoco = P.modo === "foco", m = met();
   let terminada = false;
@@ -141,8 +164,8 @@ function avanzar() {
     terminada = !!m.sinDescanso || (P.plan && P.hechos >= P.plan);
     P.modo = terminada ? "foco" : m.cada && P.ciclos % m.cada() === 0 ? "largo" : "corto";
   } else P.modo = "foco";
-  // en una sesión planificada el descanso empieza solo; el siguiente bloque, solo si lo tienes activado
-  const auto = !terminada && !m.libre && (eraFoco ? P.plan || S.ajustes.autoDescanso : S.ajustes.autoFoco);
+  // el descanso y el siguiente bloque empiezan solos (en una sesión planificada siempre; si no, según Ajustes)
+  const auto = !terminada && !m.libre && (eraFoco ? P.plan || S.ajustes.autoDescanso : P.plan || autoFoco());
   P.estado = "parado"; P.acumulado = 0; P.fin = 0;
   if (auto) { P.inicio = finAnt; P.empezado = finAnt; P.fin = finAnt + duracion(P.modo); P.estado = "corriendo"; }
   return { eraFoco, terminada, finAnt };
@@ -174,17 +197,20 @@ function programarFin() {
   if (!esNativo()) return;
   const avisos = [];
   if (!subiendo() && P.estado === "corriendo") {
-    const m = met();
-    if (P.modo === "foco") {
-      const ultimo = m.sinDescanso || (P.plan && P.hechos + 1 >= P.plan);
-      const conDescanso = !ultimo && !m.libre && (P.plan || S.ajustes.autoDescanso);
-      const modoD = m.cada && (P.ciclos + 1) % m.cada() === 0 ? "largo" : "corto";
-      const finD = P.fin + duracion(modoD);
-      avisos.push({ id: 3000, at: new Date(P.fin), titulo: ultimo && P.plan ? "¡Sesión terminada!" : textoFin(true, m)[0], texto: ultimo ? "Buen trabajo." : conDescanso ? `Descanso hasta las ${hora(finD)}.` : "Toca descansar un poco.", extra: { vista: "enfoque" } });
-      if (conDescanso) avisos.push({ id: 3001, at: new Date(finD), titulo: "Se acabó el descanso", texto: P.plan ? `Bloque ${P.hechos + 2} de ${P.plan}: pulsa «Empezar» para seguir.` : "Pulsa «Empezar» para el siguiente bloque.", extra: { vista: "enfoque", accion: "siguiente" }, tipoAccion: "SIGUIENTE" });
-    } else {
-      avisos.push({ id: 3001, at: new Date(P.fin), titulo: "Se acabó el descanso", texto: P.plan ? `Bloque ${P.hechos + 1} de ${P.plan}: pulsa «Empezar» para seguir.` : "Pulsa «Empezar» para el siguiente bloque.", extra: { vista: "enfoque", accion: "siguiente" }, tipoAccion: "SIGUIENTE" });
-    }
+    const m = met(), cad = cadena(9);
+    cad.forEach((seg, k) => {
+      const sig = cad[k + 1];
+      const id = 3000 + k;
+      if (seg.modo === "foco") {
+        const ultimo = !sig && (m.sinDescanso || (P.plan && seg.n >= P.plan));
+        avisos.push({ id, at: new Date(seg.fin), titulo: ultimo && P.plan ? "¡Sesión terminada!" : textoFin(true, m)[0],
+          texto: ultimo ? "Buen trabajo." : sig ? `Descanso hasta las ${hora(sig.fin)}.` : "Toca descansar un poco.", extra: { vista: "enfoque" } });
+      } else if (sig) {
+        avisos.push({ id, at: new Date(seg.fin), titulo: "¡A estudiar!", texto: `${P.plan ? `Bloque ${sig.n} de ${P.plan}` : "Siguiente bloque"} hasta las ${hora(sig.fin)}.`, extra: { vista: "enfoque" } });
+      } else {
+        avisos.push({ id, at: new Date(seg.fin), titulo: "Se acabó el descanso", texto: P.plan ? `Bloque ${seg.n} de ${P.plan}: pulsa «Empezar» para seguir.` : "Pulsa «Empezar» para el siguiente bloque.", extra: { vista: "enfoque", accion: "siguiente" }, tipoAccion: "SIGUIENTE" });
+      }
+    });
   }
   programarNativos(3000, 3010, avisos, "pomodoro").catch(e => console.warn(e));
 }
@@ -192,7 +218,8 @@ function programarFin() {
 /** Notificación fija con el reloj mientras haya algo en marcha (APK: lo cuenta Android). */
 let ultimoReloj = "";
 function reloj() {
-  sincronizarBloqueo(P, subiendo());
+  const cad = cadena();
+  sincronizarBloqueo(P, subiendo(), false, cad);
   if (!esNativo()) return;
   const t = P.tareaId && S.tareas.find(x => x.id === P.tareaId);
   const que = t?.titulo || P.etiqueta || "Estudio libre";
@@ -202,12 +229,18 @@ function reloj() {
   if (P.estado === "corriendo") args = subiendo() ? { titulo: nombre + bloque, texto: que, base: P.inicio - P.acumulado, cuentaAtras: false } : { titulo: nombre + bloque, texto: P.modo === "foco" ? `${que} · hasta las ${hora(P.fin)}` : `Hasta las ${hora(P.fin)}`, base: P.fin, cuentaAtras: true };
   else if (P.estado === "pausa") args = { titulo: `En pausa · ${nombre}${bloque}`, texto: que, base: Date.now(), pausa: true, restante: tiempo(), cuentaAtras: !subiendo() };
   if (args) args.color = getComputedStyle(document.documentElement).getPropertyValue("--resalte-texto").trim() || "#7A68B8";
+  // los tramos que vienen solos: Android cambia la notificación al llegar cada uno, aunque la app esté cerrada
+  if (args && P.estado === "corriendo" && cad.length > 1) args.siguientes = cad.slice(1).map(seg => ({
+    ini: seg.ini, base: seg.fin, color: args.color,
+    titulo: (seg.modo === "foco" ? met().nombre : NOMBRES[seg.modo]) + (P.plan && seg.modo === "foco" ? ` · bloque ${seg.n} de ${P.plan}` : ""),
+    texto: seg.modo === "foco" ? `${que} · hasta las ${hora(seg.fin)}` : `Hasta las ${hora(seg.fin)}`,
+  }));
   const clave = JSON.stringify(args);
   if (clave === ultimoReloj) return;
   ultimoReloj = clave;
   // el widget de Estudio de la pantalla de inicio
   const w = { estado: P.estado, titulo: args?.titulo || "", texto: args?.texto || "", base: args?.base || 0, cuentaAtras: args ? args.cuentaAtras !== false : true, restante: args?.restante || 0 };
-  llamar("Widget", "estudio", { datos: JSON.stringify(w), fin: P.estado === "corriendo" && w.cuentaAtras ? P.fin : 0 }).catch(() => {});
+  llamar("Widget", "estudio", { datos: JSON.stringify(w), fin: P.estado === "corriendo" && w.cuentaAtras && cad.length <= 1 ? P.fin : 0 }).catch(() => {});
   (args ? llamar("Temporizador", "mostrar", args) : llamar("Temporizador", "ocultar")).catch(() => {}); // APK antiguo: sin el plugin
 }
 

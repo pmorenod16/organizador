@@ -154,8 +154,14 @@ public class BloqueoPlugin extends Plugin {
         Set<String> apps = new HashSet<>();
         JSArray lista = call.getArray("apps", new JSArray());
         for (int i = 0; i < lista.length(); i++) { try { apps.add(lista.getString(i)); } catch (Exception ignored) {} }
-        long hasta = call.getLong("hasta", 0L);
-        getContext().getSharedPreferences(BloqueoServicio.PREFS, Context.MODE_PRIVATE).edit().putStringSet("apps", apps).putLong("hasta", hasta).commit();
+        long hasta = TemporizadorPlugin.numero(call, "hasta", 0L);
+        // tramos [[ini, fin], …]: durante los descansos de una sesión encadenada no bloquea
+        StringBuilder tr = new StringBuilder();
+        JSArray tramos = call.getArray("tramos", new JSArray());
+        for (int i = 0; i < tramos.length(); i++) {
+            try { org.json.JSONArray t = tramos.getJSONArray(i); if (tr.length() > 0) tr.append(','); tr.append(t.getLong(0)).append('_').append(t.getLong(1)); } catch (Exception ignored) {}
+        }
+        getContext().getSharedPreferences(BloqueoServicio.PREFS, Context.MODE_PRIVATE).edit().putStringSet("apps", apps).putLong("hasta", hasta).putString("tramos", tr.toString()).commit();
         JSObject r = new JSObject();
         try {
             if (hasta > System.currentTimeMillis() && !apps.isEmpty() && accesoUso()) { BloqueoServicio.arrancar(getContext()); r.put("arrancado", true); }

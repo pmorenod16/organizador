@@ -37,23 +37,27 @@ export async function apps() {
 }
 
 let ultima = "";
-/** Hasta cuándo hay que bloquear según el reloj (0 = nada) */
-function hastaDe(P, subiendo) {
+/** Hasta cuándo hay que bloquear según el reloj (0 = nada) y en qué tramos (los bloques que vienen encadenados) */
+function hastaDe(P, subiendo, cad = []) {
   const c = conf();
-  if (c.activo && c.apps.length && P.estado === "corriendo" && (P.modo === "foco" || c.descansos))
-    return subiendo ? Date.now() + 6 * 3600e3 : P.fin; // con cuenta atrás se levanta solo al acabar el bloque
-  return 0;
+  if (!c.activo || !c.apps.length || P.estado !== "corriendo") return { hasta: 0, tramos: [] };
+  if (subiendo) return P.modo === "foco" || c.descansos ? { hasta: Date.now() + 6 * 3600e3, tramos: [] } : { hasta: 0, tramos: [] };
+  const tramos = (cad.length ? cad : [{ modo: P.modo, ini: Date.now(), fin: P.fin }]).filter(s => s.modo === "foco" || c.descansos).map(s => [Math.round(s.ini), Math.round(s.fin)]);
+  if (!tramos.length) return { hasta: 0, tramos: [] };
+  return { hasta: tramos[tramos.length - 1][1], tramos }; // durante los descansos se desbloquea y vuelve solo al siguiente bloque
 }
 /** Le dice al servicio qué bloquear y hasta cuándo, según el reloj de Estudio */
-export function sincronizar(P, subiendo, forzar) {
+let ultimaCadena = [];
+export function sincronizar(P, subiendo, forzar, cad) {
+  if (cad) ultimaCadena = cad;
   if (forzar) ultima = "";
   if (!esNativo()) return;
   const c = conf();
-  const hasta = hastaDe(P, subiendo);
-  const clave = Math.round(hasta / 60000) + "|" + c.apps.join(",");
+  const { hasta, tramos } = hastaDe(P, subiendo, ultimaCadena);
+  const clave = Math.round(hasta / 60000) + "|" + tramos.length + "|" + c.apps.join(",");
   if (clave === ultima) return;
   ultima = clave;
-  llamar("Bloqueo", "configurar", { apps: c.apps, hasta })
+  llamar("Bloqueo", "configurar", { apps: c.apps, hasta, tramos })
     .then(r => { if (r?.error) toast("El bloqueo no ha podido arrancar: " + r.error); })
     .catch(() => {}); // APK antiguo: sin el plugin
 }
@@ -144,11 +148,11 @@ export async function probar() {
 // Cuando el reloj cambia aquí, el servidor manda un aviso push a tus otros móviles con Tasca, que bloquean
 // (o desbloquean) las apps aunque tengan la app cerrada.
 let ultimoAviso = "";
-export function avisarOtros(P, subiendo) {
+export function avisarOtros(P, subiendo, cad = []) {
   const c = conf();
   if (!c.activo && !ultimoAviso) return; // nunca has activado el bloqueo: nada que avisar
-  const hasta = hastaDe(P, subiendo);
-  const clave = Math.round(hasta / 30000) + "|" + c.apps.join(",");
+  const { hasta, tramos } = hastaDe(P, subiendo, cad);
+  const clave = Math.round(hasta / 30000) + "|" + tramos.length + "|" + c.apps.join(",");
   if (clave === ultimoAviso) return;
   ultimoAviso = clave;
   (async () => {
@@ -156,7 +160,7 @@ export function avisarOtros(P, subiendo) {
       const t = await idToken(); if (!t) return;
       await fetch(WORKER_URL.replace(/\/$/, "") + "/reloj", {
         method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
-        body: JSON.stringify({ hasta, ahora: Date.now(), apps: c.apps, origen: dispositivo(), titulo: P.etiqueta || "" }),
+        body: JSON.stringify({ hasta, ahora: Date.now(), tramos, apps: c.apps, origen: dispositivo(), titulo: P.etiqueta || "" }),
       });
     } catch (e) { console.warn("aviso a otros dispositivos", e); ultimoAviso = ""; }
   })();

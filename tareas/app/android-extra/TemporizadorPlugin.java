@@ -48,13 +48,33 @@ public class TemporizadorPlugin extends Plugin {
     @PluginMethod
     public void mostrar(PluginCall call) {
         Context ctx = getContext();
-        String titulo = call.getString("titulo", "Enfoque");
-        String texto = call.getString("texto", "");
-        long base = numero(call, "base", System.currentTimeMillis());
-        boolean cuentaAtras = call.getBoolean("cuentaAtras", true);
-        boolean pausa = call.getBoolean("pausa", false);
-        long restante = numero(call, "restante", 0L);   // en pausa: lo que queda (o lo que llevas, si cuenta hacia arriba)
-        String color = call.getString("color", "#8E7CC3");
+        org.json.JSONObject d = new org.json.JSONObject();
+        try {
+            d.put("titulo", call.getString("titulo", "Estudio"));
+            d.put("texto", call.getString("texto", ""));
+            d.put("base", numero(call, "base", System.currentTimeMillis()));
+            d.put("cuentaAtras", call.getBoolean("cuentaAtras", true));
+            d.put("pausa", call.getBoolean("pausa", false));
+            d.put("restante", numero(call, "restante", 0L));
+            d.put("color", call.getString("color", "#8E7CC3"));
+        } catch (Exception ignored) {}
+        // los tramos que vienen solos (descanso → siguiente bloque…): Android cambia la notificación al llegar
+        org.json.JSONArray sig = null;
+        try { if (call.getData().has("siguientes")) sig = call.getData().getJSONArray("siguientes"); } catch (Exception ignored) {}
+        RelojAlarma.guardar(ctx, sig, d.optBoolean("pausa") ? 0 : d.optLong("base"));
+        publicar(ctx, d);
+        call.resolve();
+    }
+
+    /** Pone la notificación del reloj (desde la app o desde la alarma de cambio de tramo) */
+    static void publicar(Context ctx, org.json.JSONObject d) {
+        String titulo = d.optString("titulo", "Estudio");
+        String texto = d.optString("texto", "");
+        long base = d.optLong("base", System.currentTimeMillis());
+        boolean cuentaAtras = d.optBoolean("cuentaAtras", true);
+        boolean pausa = d.optBoolean("pausa", false);
+        long restante = d.optLong("restante", 0L);   // en pausa: lo que queda (o lo que llevas, si cuenta hacia arriba)
+        String color = d.optString("color", "#8E7CC3");
 
         Intent abrir = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
         if (abrir != null) { abrir.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT); abrir.putExtra("tasca_accion", "ver-estudio"); }
@@ -69,7 +89,6 @@ public class TemporizadorPlugin extends Plugin {
         long baseCrono = pausa ? (cuentaAtras ? arranque + restante : arranque - restante)
                                : (cuentaAtras ? arranque + (base - ahora) : arranque - (ahora - base));
         // en pausa el tiempo va como texto fijo: un cronómetro parado se calcula al pintar la notificación
-        // (no al crearla), y por eso salía «-0:01» o un tiempo que no cuadraba con la app
         String fijo = pausa ? formato(restante) : null;
         RemoteViews peque = vista(ctx, "notif_reloj", titulo, texto, baseCrono, !pausa, cuentaAtras, fijo);
         RemoteViews grande = vista(ctx, "notif_reloj_grande", titulo, texto, baseCrono, !pausa, cuentaAtras, fijo);
@@ -91,14 +110,13 @@ public class TemporizadorPlugin extends Plugin {
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT);
-        if (!pausa && cuentaAtras) {
+        if (!pausa && cuentaAtras && !RelojAlarma.hayMas(ctx, base)) {
             long queda = base - ahora;
             if (queda > 0) b.setTimeoutAfter(queda + 1000); // al llegar a cero se quita (llega el aviso de fin)
         }
         android.app.Notification n = b.build();
         ultima = n; visible = true;
-        gestor().notify(ID, n);
-        call.resolve();
+        gestor(ctx).notify(ID, n);
     }
 
     /** Número de la llamada venga como venga (entero, largo o decimal): getLong devolvía 0 si llegaba con decimales */
@@ -113,7 +131,7 @@ public class TemporizadorPlugin extends Plugin {
         return h > 0 ? String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, x) : String.format(java.util.Locale.US, "%02d:%02d", m, x);
     }
 
-    private RemoteViews vista(Context ctx, String layout, String titulo, String texto, long baseCrono, boolean enMarcha, boolean cuentaAtras, String fijo) {
+    private static RemoteViews vista(Context ctx, String layout, String titulo, String texto, long baseCrono, boolean enMarcha, boolean cuentaAtras, String fijo) {
         int id = ctx.getResources().getIdentifier(layout, "layout", ctx.getPackageName());
         RemoteViews v = new RemoteViews(ctx.getPackageName(), id);
         v.setTextViewText(idDe(ctx, "reloj_titulo"), titulo);
@@ -133,13 +151,14 @@ public class TemporizadorPlugin extends Plugin {
         return v;
     }
 
-    private int idDe(Context ctx, String nombre) {
+    private static int idDe(Context ctx, String nombre) {
         return ctx.getResources().getIdentifier(nombre, "id", ctx.getPackageName());
     }
 
     @PluginMethod
     public void ocultar(PluginCall call) {
         visible = false; ultima = null;
+        RelojAlarma.guardar(getContext(), null, 0);
         gestor().cancel(ID);
         call.resolve();
     }

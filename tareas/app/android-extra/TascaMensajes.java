@@ -35,7 +35,15 @@ public class TascaMensajes extends FirebaseMessagingService {
         String a = d.get("apps");
         Set<String> apps = a == null || a.isEmpty() ? new HashSet<>() : new HashSet<>(Arrays.asList(a.split(",")));
         if (apps.isEmpty()) apps = new HashSet<>(p.getStringSet("apps", new HashSet<>()));
-        p.edit().putStringSet("apps", apps).putLong("hasta", hasta).putLong("push_ultimo", enviado).commit();
+        // tramos relativos → a la hora de este móvil
+        StringBuilder tr = new StringBuilder();
+        long ahora = System.currentTimeMillis();
+        String rel = d.get("tramos");
+        if (rel != null && !rel.isEmpty()) for (String t : rel.split(",")) {
+            String[] x = t.split("_");
+            try { if (tr.length() > 0) tr.append(','); tr.append(ahora + Long.parseLong(x[0])).append('_').append(ahora + Long.parseLong(x[1])); } catch (Exception ignored) {}
+        }
+        p.edit().putStringSet("apps", apps).putLong("hasta", hasta).putString("tramos", tr.toString()).putLong("push_ultimo", enviado).commit();
         try {
             if (hasta > System.currentTimeMillis() && !apps.isEmpty() && BloqueoPlugin.accesoUso(c)) BloqueoServicio.arrancar(c);
             else BloqueoServicio.parar(c);

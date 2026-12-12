@@ -104,7 +104,7 @@ public class BloqueoServicio extends Service {
             String app = appDelante();
             if (app != null) { delante = app; ultimaVista = app; }
             Set<String> apps = p.getStringSet("apps", Collections.<String>emptySet());
-            boolean tapar = apps != null && apps.contains(delante) && !delante.equals(getPackageName());
+            boolean tapar = enTramo(p.getString("tramos", ""), ahora) && apps != null && apps.contains(delante) && !delante.equals(getPackageName());
             if (tapar) {
                 mostrarCapa(delante, hasta);
                 // además abre la pantalla de bloqueo como actividad: en algunos móviles (Xiaomi) la capa no
@@ -124,6 +124,16 @@ public class BloqueoServicio extends Service {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
             startActivity(i);
         } catch (Exception ignored) {}
+    }
+
+    /** ¿Estamos dentro de algún tramo de estudio? (sin tramos: todo el rato hasta «hasta») */
+    static boolean enTramo(String tramos, long ahora) {
+        if (tramos == null || tramos.isEmpty()) return true;
+        for (String t : tramos.split(",")) {
+            String[] x = t.split("_");
+            try { if (ahora >= Long.parseLong(x[0]) && ahora < Long.parseLong(x[1])) return true; } catch (Exception ignored) {}
+        }
+        return false;
     }
 
     /** La última app que ha pasado a primer plano (null si no ha cambiado nada en los últimos segundos) */
