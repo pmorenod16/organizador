@@ -159,7 +159,21 @@ export async function alternar(t) {
     return { texto: `Hecha · vuelve el ${sig.split("-").reverse().slice(0, 2).join("/")}`, deshacer: () => restaurar(antes) };
   }
   await cambiarTarea(t.id, { hecha: !t.hecha, hechaEn: t.hecha ? null : Date.now() });
-  return { texto: t.hecha ? "Pendiente otra vez" : "¡Hecha!", deshacer: () => restaurar(antes) };
+  const r = { texto: t.hecha ? "Pendiente otra vez" : "¡Hecha!", deshacer: () => restaurar(antes) };
+  // un paso: si con este quedan todos hechos, la tarea de arriba se marca sola (y si se desmarca uno, vuelve a pendiente)
+  const padre = t.padreId && S.tareas.find(x => x.id === t.padreId);
+  if (padre) {
+    const hermanos = S.tareas.filter(x => x.padreId === padre.id && x.id !== t.id);
+    if (!t.hecha && !padre.hecha && hermanos.every(x => x.hecha)) {
+      const rp = await alternar(padre);
+      return { texto: `¡Todos los pasos hechos! «${padre.titulo}» ${padre.repetir && padre.fecha ? rp.texto.replace(/^Hecha · /, "hecha · ") : "también está hecha"}`, deshacer: async () => { await rp.deshacer(); await r.deshacer(); } };
+    }
+    if (t.hecha && padre.hecha) {
+      await cambiarTarea(padre.id, { hecha: false, hechaEn: null });
+      return { texto: `Pendiente otra vez (y «${padre.titulo}» también)`, deshacer: () => restaurar([...antes, { ...padre }]) };
+    }
+  }
+  return r;
 }
 async function restaurar(copias) {
   const lote = F.writeBatch(db);
