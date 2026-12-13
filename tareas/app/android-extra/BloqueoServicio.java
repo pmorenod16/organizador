@@ -126,6 +126,23 @@ public class BloqueoServicio extends Service {
         } catch (Exception ignored) {}
     }
 
+    /**
+     * Hasta cuándo dura lo que se está bloqueando AHORA: el final del bloque de estudio en curso (no el de toda la
+     * sesión encadenada). -1 si no tiene final (cronómetro o Flowtime: hasta que pares).
+     */
+    static long finVisible(SharedPreferences p, long ahora) {
+        long hasta = p.getLong("hasta", 0L);
+        String tramos = p.getString("tramos", "");
+        if (tramos != null && !tramos.isEmpty()) {
+            for (String t : tramos.split(",")) {
+                String[] x = t.split("_");
+                try { long a = Long.parseLong(x[0]), b = Long.parseLong(x[1]); if (ahora >= a && ahora < b) return b; } catch (Exception ignored) {}
+            }
+            return hasta;
+        }
+        return hasta - ahora > 3 * 3600_000L ? -1 : hasta; // sin tramos y tan largo: es estudio sin cuenta atrás
+    }
+
     /** ¿Estamos dentro de algún tramo de estudio? (sin tramos: todo el rato hasta «hasta») */
     static boolean enTramo(String tramos, long ahora) {
         if (tramos == null || tramos.isEmpty()) return true;
@@ -253,9 +270,17 @@ public class BloqueoServicio extends Service {
         if (grande && app.equals(capaDe)) return;
         String nombre = app;
         try { nombre = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(app, 0)).toString(); } catch (PackageManager.NameNotFoundException ignored) {}
-        subCapa.setText(nombre + " está bloqueada hasta que termines este bloque.");
-        finCapa.setText("Hasta las " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(hasta)));
-        cronoCapa.setBase(SystemClock.elapsedRealtime() + (hasta - System.currentTimeMillis()));
+        long fin = finVisible(getSharedPreferences(PREFS, MODE_PRIVATE), System.currentTimeMillis());
+        if (fin < 0) {
+            subCapa.setText(nombre + " está bloqueada mientras estudias.");
+            finCapa.setText("Hasta que pares el estudio en Tasca");
+            cronoCapa.setVisibility(View.GONE);
+        } else {
+            subCapa.setText(nombre + " está bloqueada hasta que termines este bloque.");
+            finCapa.setText("Hasta las " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(fin)));
+            cronoCapa.setVisibility(View.VISIBLE);
+            cronoCapa.setBase(SystemClock.elapsedRealtime() + (fin - System.currentTimeMillis()));
+        }
         cronoCapa.start();
         lpCapa.width = WindowManager.LayoutParams.MATCH_PARENT;
         lpCapa.height = WindowManager.LayoutParams.MATCH_PARENT;

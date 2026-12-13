@@ -74,8 +74,10 @@ public class BloqueoActivity extends Activity {
         app = i.getStringExtra("app");
         if (app == null) app = "";
         SharedPreferences p = getSharedPreferences(BloqueoServicio.PREFS, MODE_PRIVATE);
-        long hasta = p.getLong("hasta", 0L), ahora = System.currentTimeMillis();
+        long ahora = System.currentTimeMillis(), hasta = p.getLong("hasta", 0L);
         if (ahora >= hasta) { finish(); return; }
+        // lo que se enseña es el final del bloque en curso, no el de toda la sesión (-1: sin final, cronómetro)
+        long finB = BloqueoServicio.finVisible(p, ahora);
 
         String nombre = app;
         try { nombre = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(app, 0)).toString(); } catch (PackageManager.NameNotFoundException ignored) {}
@@ -89,18 +91,19 @@ public class BloqueoActivity extends Activity {
         TextView icono = texto("📚", 56, "#1D1E22", false);
         TextView titulo = texto("Ahora toca estudiar", 26, "#1D1E22", true);
         titulo.setPadding(0, dp(12), 0, dp(6));
-        TextView sub = texto(nombre + " está bloqueada hasta que termines este bloque.", 16, "#75777F", false);
+        TextView sub = texto(nombre + (finB < 0 ? " está bloqueada mientras estudias." : " está bloqueada hasta que termines este bloque."), 16, "#75777F", false);
 
         Chronometer crono = new Chronometer(this);
         crono.setTextSize(44);
         crono.setTextColor(Color.parseColor("#6F61A8"));
         crono.setGravity(Gravity.CENTER);
         crono.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-        crono.setBase(SystemClock.elapsedRealtime() + (hasta - ahora));
+        crono.setBase(SystemClock.elapsedRealtime() + (Math.max(finB, ahora) - ahora));
+        if (finB < 0) crono.setVisibility(View.GONE);
         if (Build.VERSION.SDK_INT >= 24) crono.setCountDown(true);
         crono.start();
         crono.setPadding(0, dp(20), 0, dp(2));
-        TextView fin = texto("Hasta las " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(hasta)), 14, "#75777F", false);
+        TextView fin = texto(finB < 0 ? "Hasta que pares el estudio en Tasca" : "Hasta las " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(finB)), 14, "#75777F", false);
         fin.setPadding(0, 0, 0, dp(28));
 
         Button volver = boton("Volver a Tasca", true);
@@ -118,7 +121,7 @@ public class BloqueoActivity extends Activity {
 
         // cuando acaba el bloque, la pantalla se quita sola
         h.removeCallbacksAndMessages(null);
-        h.postDelayed(this::finish, Math.max(500, hasta - ahora));
+        h.postDelayed(this::finish, Math.max(500, (finB < 0 ? hasta : finB) - ahora));
     }
 
     private void irAlInicio() {
