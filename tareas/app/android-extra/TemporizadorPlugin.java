@@ -162,4 +162,27 @@ public class TemporizadorPlugin extends Plugin {
         gestor().cancel(ID);
         call.resolve();
     }
+
+    /** Colores de la barra de arriba (hora, batería) y de la de abajo (botones de Android), a juego con la app */
+    @PluginMethod
+    public void barras(PluginCall call) {
+        String arriba = call.getString("arriba", "#F3F3F1"), abajo = call.getString("abajo", "#F3F3F1");
+        getActivity().runOnUiThread(() -> {
+            try {
+                android.view.Window w = getActivity().getWindow();
+                int ca = Color.parseColor(arriba), cb = Color.parseColor(abajo);
+                w.setStatusBarColor(ca);
+                w.setNavigationBarColor(cb);
+                if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
+                androidx.core.view.WindowInsetsControllerCompat c = androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
+                c.setAppearanceLightStatusBars(clara(ca));
+                c.setAppearanceLightNavigationBars(clara(cb));
+            } catch (Exception ignored) {}
+        });
+        call.resolve();
+    }
+
+    private static boolean clara(int c) {
+        return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 150;
+    }
 }

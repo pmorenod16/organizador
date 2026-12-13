@@ -13,7 +13,7 @@ import { menu, seccionesDe } from "./selectores.js";
 import { pedirTexto, confirmar } from "./ui.js";
 import { reprogramar, notificarWeb } from "./avisos.js";
 import { ruido, volumenRuido } from "./sonido.js";
-import { esNativo, alTocarAviso, pantallaEncendida } from "./nativo.js";
+import { esNativo, alTocarAviso, pantallaEncendida, llamar as llamarNativo } from "./nativo.js";
 import { hoyISO, sumarDias, lunesDe } from "./fechas.js";
 import { deVista } from "./logica.js";
 import * as Act from "./actualizar.js";
@@ -179,7 +179,32 @@ function pintar() {
   pintarMenu();
   pintarMiniFoco();
   W.actualizar();
+  barrasAndroid();
 }
+
+/** La barra de arriba (hora, batería) y la de abajo (botones de Android) del color de lo que hay junto a ellas */
+let ultimasBarras = "";
+function colorEn(y) {
+  let el = document.elementFromPoint(innerWidth / 2, y);
+  while (el) {
+    const c = getComputedStyle(el).backgroundColor;
+    const m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (m && (m[4] === undefined || +m[4] > 0.5)) return "#" + [m[1], m[2], m[3]].map(n => (+n).toString(16).padStart(2, "0")).join("");
+    el = el.parentElement;
+  }
+  return getComputedStyle(document.documentElement).getPropertyValue("--fondo").trim() || "#F3F3F1";
+}
+function barrasAndroid() {
+  if (!esNativo()) return;
+  requestAnimationFrame(() => {
+    const arriba = colorEn(2), abajo = colorEn(innerHeight - 2), clave = arriba + abajo;
+    if (clave === ultimasBarras) return;
+    ultimasBarras = clave;
+    llamarNativo("Temporizador", "barras", { arriba, abajo }).catch(() => {});
+  });
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => setTimeout(barrasAndroid, 50));
+if (esNativo()) setInterval(() => { if (!document.hidden) barrasAndroid(); }, 700); // hojas y menús que se abren abajo
 
 let sinEntrada = false, tEntrada = 0;
 function htmlDe(ruta, arg) {
