@@ -148,28 +148,40 @@ export async function borrarTarea(id) {
 }
 
 /** Marcar o desmarcar. Si se repite, salta a la siguiente fecha y reabre sus pasos. Devuelve un «deshacer». */
+// Marcas que aún no ha confirmado el servidor (o que están en la cola sin conexión): para decidir bien si una
+// tarea ya tiene todos sus pasos hechos aunque marques varios muy seguidos o estés sin internet.
+const enCurso = new Map();
+const hechaYa = x => (enCurso.has(x.id) ? enCurso.get(x.id) : !!x.hecha);
+const marcar = (id, hecha) => {
+  enCurso.set(id, hecha);
+  // no se espera al servidor: Firestore lo aplica al momento en local y lo sube cuando puede
+  cambiarTarea(id, { hecha, hechaEn: hecha ? Date.now() : null }).catch(e => console.warn(e)).finally(() => { if (enCurso.get(id) === hecha) enCurso.delete(id); });
+};
+
 export async function alternar(t) {
+  t = S.tareas.find(x => x.id === t.id) || t;
+  const hecha = hechaYa(t);
   const antes = S.tareas.filter(x => x.id === t.id || x.padreId === t.id).map(x => ({ ...x }));
-  if (!t.hecha && t.repetir && t.fecha) {
+  if (!hecha && t.repetir && t.fecha) {
     const sig = siguienteFecha(t.fecha, t.repetir, hoyISO());
     const lote = F.writeBatch(db);
     lote.update(refTarea(t.id), { fecha: sig, hechaVeces: (t.hechaVeces || 0) + 1, ultimaVez: Date.now(), editado: Date.now() });
-    for (const h of S.tareas.filter(x => x.padreId === t.id && x.hecha)) lote.update(refTarea(h.id), { hecha: false, hechaEn: null });
-    await lote.commit();
+    for (const h of S.tareas.filter(x => x.padreId === t.id && hechaYa(x))) { lote.update(refTarea(h.id), { hecha: false, hechaEn: null }); enCurso.set(h.id, false); }
+    lote.commit().catch(e => console.warn(e));
     return { texto: `Hecha · vuelve el ${sig.split("-").reverse().slice(0, 2).join("/")}`, deshacer: () => restaurar(antes) };
   }
-  await cambiarTarea(t.id, { hecha: !t.hecha, hechaEn: t.hecha ? null : Date.now() });
-  const r = { texto: t.hecha ? "Pendiente otra vez" : "¡Hecha!", deshacer: () => restaurar(antes) };
+  marcar(t.id, !hecha);
+  const r = { texto: hecha ? "Pendiente otra vez" : "¡Hecha!", deshacer: () => restaurar(antes) };
   // un paso: si con este quedan todos hechos, la tarea de arriba se marca sola (y si se desmarca uno, vuelve a pendiente)
   const padre = t.padreId && S.tareas.find(x => x.id === t.padreId);
   if (padre) {
     const hermanos = S.tareas.filter(x => x.padreId === padre.id && x.id !== t.id);
-    if (!t.hecha && !padre.hecha && hermanos.every(x => x.hecha)) {
+    if (!hecha && !hechaYa(padre) && hermanos.every(hechaYa)) {
       const rp = await alternar(padre);
       return { texto: `¡Todos los pasos hechos! «${padre.titulo}» ${padre.repetir && padre.fecha ? rp.texto.replace(/^Hecha · /, "hecha · ") : "también está hecha"}`, deshacer: async () => { await rp.deshacer(); await r.deshacer(); } };
     }
-    if (t.hecha && padre.hecha) {
-      await cambiarTarea(padre.id, { hecha: false, hechaEn: null });
+    if (hecha && hechaYa(padre) && !(padre.repetir && padre.fecha)) {
+      marcar(padre.id, false);
       return { texto: `Pendiente otra vez (y «${padre.titulo}» también)`, deshacer: () => restaurar([...antes, { ...padre }]) };
     }
   }
@@ -177,8 +189,8 @@ export async function alternar(t) {
 }
 async function restaurar(copias) {
   const lote = F.writeBatch(db);
-  for (const c of copias) lote.set(refTarea(c.id), limpio(c));
-  await lote.commit();
+  for (const c of copias) { lote.set(refTarea(c.id), limpio(c)); enCurso.delete(c.id); }
+  lote.commit().catch(e => console.warn(e));
 }
 
 /** Guarda muchas tareas de golpe (importación). Firestore admite 500 por lote. */
