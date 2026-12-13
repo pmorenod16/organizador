@@ -98,12 +98,16 @@ public class BloqueoActivity extends Activity {
         crono.setTextColor(Color.parseColor("#6F61A8"));
         crono.setGravity(Gravity.CENTER);
         crono.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        long desde = p.getLong("desde", 0L);
         crono.setBase(SystemClock.elapsedRealtime() + (Math.max(finB, ahora) - ahora));
-        if (finB < 0) crono.setVisibility(View.GONE);
-        if (Build.VERSION.SDK_INT >= 24) crono.setCountDown(true);
+        if (finB < 0) {
+            if (desde > 0) { crono.setBase(SystemClock.elapsedRealtime() - (ahora - desde)); }
+            else crono.setVisibility(View.GONE);
+        }
+        if (Build.VERSION.SDK_INT >= 24) crono.setCountDown(!(finB < 0 && desde > 0));
         crono.start();
         crono.setPadding(0, dp(20), 0, dp(2));
-        TextView fin = texto(finB < 0 ? "Hasta que pares el estudio en Tasca" : "Hasta las " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(finB)), 14, "#75777F", false);
+        TextView fin = texto(finB < 0 ? (desde > 0 ? "Llevas estudiando · hasta que pares en Tasca" : "Hasta que pares el estudio en Tasca") : "Hasta las " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(finB)), 14, "#75777F", false);
         fin.setPadding(0, 0, 0, dp(28));
 
         Button volver = boton("Volver a Tasca", true);

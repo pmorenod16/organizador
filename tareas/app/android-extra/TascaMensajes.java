@@ -35,6 +35,8 @@ public class TascaMensajes extends FirebaseMessagingService {
         String a = d.get("apps");
         Set<String> apps = a == null || a.isEmpty() ? new HashSet<>() : new HashSet<>(Arrays.asList(a.split(",")));
         if (apps.isEmpty()) apps = new HashSet<>(p.getStringSet("apps", new HashSet<>()));
+        long desdeOrigen = parse(d.get("desde"));
+        long desdeLocal = desdeOrigen > 0 && ahoraOrigen > 0 ? System.currentTimeMillis() - (ahoraOrigen - desdeOrigen) : 0;
         // tramos relativos → a la hora de este móvil
         StringBuilder tr = new StringBuilder();
         long ahora = System.currentTimeMillis();
@@ -43,7 +45,7 @@ public class TascaMensajes extends FirebaseMessagingService {
             String[] x = t.split("_");
             try { if (tr.length() > 0) tr.append(','); tr.append(ahora + Long.parseLong(x[0])).append('_').append(ahora + Long.parseLong(x[1])); } catch (Exception ignored) {}
         }
-        p.edit().putStringSet("apps", apps).putLong("hasta", hasta).putString("tramos", tr.toString()).putLong("push_ultimo", enviado).commit();
+        p.edit().putStringSet("apps", apps).putLong("hasta", hasta).putString("tramos", tr.toString()).putLong("desde", desdeLocal).putLong("push_ultimo", enviado).commit();
         try {
             if (hasta > System.currentTimeMillis() && !apps.isEmpty() && BloqueoPlugin.accesoUso(c)) BloqueoServicio.arrancar(c);
             else BloqueoServicio.parar(c);

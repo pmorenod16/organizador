@@ -161,7 +161,7 @@ public class BloqueoPlugin extends Plugin {
         for (int i = 0; i < tramos.length(); i++) {
             try { org.json.JSONArray t = tramos.getJSONArray(i); if (tr.length() > 0) tr.append(','); tr.append(t.getLong(0)).append('_').append(t.getLong(1)); } catch (Exception ignored) {}
         }
-        getContext().getSharedPreferences(BloqueoServicio.PREFS, Context.MODE_PRIVATE).edit().putStringSet("apps", apps).putLong("hasta", hasta).putString("tramos", tr.toString()).commit();
+        getContext().getSharedPreferences(BloqueoServicio.PREFS, Context.MODE_PRIVATE).edit().putStringSet("apps", apps).putLong("hasta", hasta).putString("tramos", tr.toString()).putLong("desde", TemporizadorPlugin.numero(call, "desde", 0L)).commit();
         JSObject r = new JSObject();
         try {
             if (hasta > System.currentTimeMillis() && !apps.isEmpty() && accesoUso()) { BloqueoServicio.arrancar(getContext()); r.put("arrancado", true); }

@@ -57,7 +57,7 @@ export function sincronizar(P, subiendo, forzar, cad) {
   const clave = Math.round(hasta / 60000) + "|" + tramos.length + "|" + c.apps.join(",");
   if (clave === ultima) return;
   ultima = clave;
-  llamar("Bloqueo", "configurar", { apps: c.apps, hasta, tramos })
+  llamar("Bloqueo", "configurar", { apps: c.apps, hasta, tramos, desde: subiendo && hasta ? Math.round(P.inicio - P.acumulado) : 0 })
     .then(r => { if (r?.error) toast("El bloqueo no ha podido arrancar: " + r.error); })
     .catch(() => {}); // APK antiguo: sin el plugin
 }
@@ -160,7 +160,7 @@ export function avisarOtros(P, subiendo, cad = []) {
       const t = await idToken(); if (!t) return;
       await fetch(WORKER_URL.replace(/\/$/, "") + "/reloj", {
         method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
-        body: JSON.stringify({ hasta, ahora: Date.now(), tramos, apps: c.apps, origen: dispositivo(), titulo: P.etiqueta || "" }),
+        body: JSON.stringify({ hasta, ahora: Date.now(), tramos, desde: subiendo && hasta ? Math.round(P.inicio - P.acumulado) : 0, apps: c.apps, origen: dispositivo(), titulo: P.etiqueta || "" }),
       });
     } catch (e) { console.warn("aviso a otros dispositivos", e); ultimoAviso = ""; }
   })();

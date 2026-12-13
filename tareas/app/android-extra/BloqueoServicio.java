@@ -272,13 +272,20 @@ public class BloqueoServicio extends Service {
         try { nombre = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(app, 0)).toString(); } catch (PackageManager.NameNotFoundException ignored) {}
         long fin = finVisible(getSharedPreferences(PREFS, MODE_PRIVATE), System.currentTimeMillis());
         if (fin < 0) {
+            // cronómetro o Flowtime: el mismo contador que en la app, contando hacia arriba
+            long desde = getSharedPreferences(PREFS, MODE_PRIVATE).getLong("desde", 0L);
             subCapa.setText(nombre + " está bloqueada mientras estudias.");
-            finCapa.setText("Hasta que pares el estudio en Tasca");
-            cronoCapa.setVisibility(View.GONE);
+            finCapa.setText(desde > 0 ? "Llevas estudiando · hasta que pares en Tasca" : "Hasta que pares el estudio en Tasca");
+            cronoCapa.setVisibility(desde > 0 ? View.VISIBLE : View.GONE);
+            if (desde > 0) {
+                if (Build.VERSION.SDK_INT >= 24) cronoCapa.setCountDown(false);
+                cronoCapa.setBase(SystemClock.elapsedRealtime() - (System.currentTimeMillis() - desde));
+            }
         } else {
             subCapa.setText(nombre + " está bloqueada hasta que termines este bloque.");
             finCapa.setText("Hasta las " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(fin)));
             cronoCapa.setVisibility(View.VISIBLE);
+            if (Build.VERSION.SDK_INT >= 24) cronoCapa.setCountDown(true);
             cronoCapa.setBase(SystemClock.elapsedRealtime() + (fin - System.currentTimeMillis()));
         }
         cronoCapa.start();

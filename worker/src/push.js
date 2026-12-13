@@ -42,6 +42,7 @@ export async function reloj(req, body, env, uid, { json, fetchFn }) {
     hasta: String(Math.max(0, Number(body.hasta) || 0)),
     apps: (Array.isArray(body.apps) ? body.apps : []).map(texto).filter(a => /^[\w.]+$/.test(a)).slice(0, 200).join(","),
     ahora: String(Math.max(0, Number(body.ahora) || 0)),
+    desde: String(Math.max(0, Number(body.desde) || 0)), // inicio del estudio con cronómetro (para contar hacia arriba)
     // tramos de bloqueo relativos a «ahora» del que lo manda (así no importa que los relojes no cuadren)
     tramos: (Array.isArray(body.tramos) ? body.tramos : []).slice(0, 30)
       .map(t => [Number(t?.[0]) - Number(body.ahora || 0), Number(t?.[1]) - Number(body.ahora || 0)])
