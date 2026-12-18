@@ -35,11 +35,13 @@ export function hoy() {
   const l = deVista("hoy", S.tareas, h);
   const tarde = l.filter(t => t.fecha < h), deHoy = l.filter(t => t.fecha === h);
   const enl = Cal.enlacesDia(h);
-  const hechasHoy = S.tareas.filter(t => t.hecha && t.hechaEn && new Date(t.hechaEn).toDateString() === new Date().toDateString() && !t.padreId).length;
+  const hechasHoyL = S.tareas.filter(t => t.hecha && t.hechaEn && new Date(t.hechaEn).toDateString() === new Date().toDateString() && !t.padreId).sort((a, b) => b.hechaEn - a.hechaEn);
+  const hechasHoy = hechasHoyL.length;
   return cab("Hoy", { sub: l.length ? `${icono("hecho")} ${l.length} ${l.length === 1 ? "tarea" : "tareas"}` : "", acciones: botonBuscar + botonMenu("data-menu-vista") }) + invitacionesHtml() +
     (tarde.length ? `<h2 class="grupo tarde-t">Vencidas <span>${tarde.length}</span><button class="enlace" data-reprogramar="hoy">Reprogramar</button></h2><ul class="lista">${filas(tarde)}</ul>` : "") +
     `<h2 class="grupo">${esc(diaTitulo(h))} · Hoy</h2>` + horario(h, deHoy, enl) + filaAnadir({ fecha: h }) +
-    (!l.length && !Cal.delDia(h).length ? vacio(hechasHoy ? "¡Todo hecho por hoy!" : "Disfruta del día", hechasHoy ? `Has completado ${hechasHoy} ${hechasHoy === 1 ? "tarea" : "tareas"}.` : "No tienes nada para hoy.") : "");
+    (!l.length && !Cal.delDia(h).length ? vacio(hechasHoy ? "¡Todo hecho por hoy!" : "Disfruta del día", hechasHoy ? `Has completado ${hechasHoy} ${hechasHoy === 1 ? "tarea" : "tareas"}.` : "No tienes nada para hoy.") : "") +
+    (hechasHoy ? `<h2 class="grupo">Hechas hoy <span>${hechasHoy}</span><button class="enlace" data-ir="#/hechas">Ver todas</button></h2><ul class="lista">${filas(hechasHoyL, { fecha: false, sinFoco: true })}</ul>` : "");
 }
 
 // ---------------- Bandeja ----------------
