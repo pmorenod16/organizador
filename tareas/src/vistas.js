@@ -122,7 +122,8 @@ export function proyecto(id, { verHechas = false } = {}) {
   const p = proyectoDe(id);
   if (!p) return cab("Proyecto", { atras: "#/explorar" }) + vacio("Este proyecto ya no existe");
   const todas = S.tareas.filter(t => t.proyectoId === id);
-  const raiz = (verHechas ? todas : todas.filter(t => !t.hecha)).filter(t => !t.padreId).sort(compararManual);
+  const raiz = todas.filter(t => !t.hecha && !t.padreId).sort(compararManual);
+  const hechasRaiz = todas.filter(t => t.hecha && !t.padreId).sort((a, b) => (b.hechaEn || 0) - (a.hechaEn || 0));
   const hijos = hijosPorPadre(S.tareas);
   const hechas = todas.filter(t => t.hecha).length;
   const pct = todas.length ? Math.round(100 * hechas / todas.length) : 0;
@@ -138,6 +139,8 @@ export function proyecto(id, { verHechas = false } = {}) {
     `<div class="barra grande"><i style="width:${pct}%;background:${esc(p.color)}"></i></div>` +
     bloque("", sinSeccion) + secs.map(s => bloque(s, raiz.filter(t => t.seccion === s))).join("") +
     `<button class="fila-anadir seccion-nueva" data-nueva-seccion="${esc(id)}"><span>${icono("seccion")}</span>Añadir sección</button>` +
+    (hechasRaiz.length ? `<h2 class="grupo">Completadas <span>${hechasRaiz.length}</span><button class="enlace" data-alternar-hechas>${verHechas ? "Ocultar" : "Mostrar"}</button></h2>` +
+      (verHechas ? `<ul class="lista">${filas(hechasRaiz, { proyecto: false, hijos, verHechas, sinFoco: true })}</ul>` : "") : "") +
     (!todas.length ? vacio("Proyecto vacío", "Añade tareas o importa tu CSV de Todoist desde el menú ⋯.") : "");
 }
 

@@ -588,6 +588,7 @@ v.addEventListener("click", async e => {
   if (d.color) { color(d.color); D.guardarAjustes({ color: d.color }); return; }
   if (d.actualizar !== undefined) return Act.comprobar({ manual: true });
   if (d.salir !== undefined) return salir();
+  if (d.alternarHechas !== undefined) { UI.verHechas[UI.arg] = !UI.verHechas[UI.arg]; guardarUI(); pintar(); return; }
   if (d.ir) location.hash = d.ir;
 });
 v.addEventListener("change", async e => {
